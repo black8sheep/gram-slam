@@ -16,6 +16,8 @@ head = f'''<meta name="description" content="{D}">
 ''' + (f'<meta property="og:url" content="{site}/">\n<meta property="og:image" content="{site}/icons/share-card.jpg?v=2">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<link rel="canonical" href="{site}/">\n' if site else '') + f'''<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d1526">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gram Slam">
 <link rel="icon" href="icons/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png?v=2" sizes="192x192">

@@ -140,7 +140,7 @@ function height(x, z) {
   let rise = k * k * .1; if (k > 0) { const T = tube(x, z); if (T) { const c = LOW * T.R, u = sd < 0 ? c - half(-sd, T.R) : c + sd * 1.5; rise = mix(rise, -smin(-u, 0, 1.6), T.a); } }
   return base(x, z) + tongue + .35 * Math.sin(x * .19) * Math.cos(z * .17) + .2 * Math.sin(x * .41 + z * .33) + rise - dipAt(x, z);
 }
-/* where a microbe or a coin rests: on top of the fluid, and over the folds */
+/* where a microbe or a drop rests: on top of the fluid, and over the folds */
 const brim = (x, z) => base(x, z) - .5;
 function ground(x, z) { const y = height(x, z); if (dipAt(x, z) > .6) return Math.max(y, brim(x, z)); for (const q of OB.ridges) { const d = Math.abs((x - q.x) * q.ux + (z - q.z) * q.uz); if (d < 1.25 && hyp(x - q.x, z - q.z) < q.w + 2) return y + q.h * Math.sqrt(1 - (d / 1.25) ** 2); } return y; }
 /* round vaults over each tunnel and chamber */
@@ -221,6 +221,9 @@ function hitSphere(a, b, cx, cy, cz, r) {
 const VIRAL = { pharynx: 'adeno', larynx: 'para', bronchiole: 'rsv' };
 /* every organism that can turn up in a stage, for the hint on the case card */
 const castOf = kind => [...new Set([...COLS.filter(c => REG[c.a].kind === kind).flatMap(c => c.mix), ...(VIRAL[kind] ? [VIRAL[kind]] : []), ...(kind === 'abscess' ? ['staph'] : [])])];
+/* difficulty. crowd: how many can be up at once. pace: how long between arrivals. extra: the chance that a colony sends a second microbe
+   along, one that is not part of the colony, so clearing a stage takes the same colonies on every level. pay: antigen for each kill */
+const LEVELS = [{ name: 'Mild', crowd: .7, pace: 1.35, extra: 0, pay: 1 }, { name: 'Moderate', crowd: 1, pace: 1, extra: 0, pay: 1 }, { name: 'Severe', crowd: 1.45, pace: .65, extra: .5, pay: 1.25 }];
 const QUOTA = { mouth: 5, pharynx: 4, larynx: 4, trachea: 7, bronchus: 5, bronchiole: 4, sac: 5, paren: 6, abscess: 0 }, DEPTH = { mouth: 0, pharynx: 1, larynx: 2, trachea: 3, bronchus: 4, bronchiole: 5, sac: 6, paren: 7, abscess: 8 };
 const deep = i => DEPTH[REG[i].kind];
 /* where one stage gives way to the next, for drawing the mucus plug that seals it */
@@ -232,7 +235,7 @@ const WALLS = '-662:-8,1,9 -3,7,9 8,1,8;-661:-14,1,8 -13,6,9 -4,3,9 -1,2,4 1,4,9
 
 class Sim {
   constructor(opts = {}, save) {
-    this.o = Object.assign({ seed: Date.now(), enemySpeed: 1, assist: .02, autofire: false }, opts);
+    this.o = Object.assign({ seed: Date.now(), enemySpeed: 1, assist: .02, autofire: false, level: 1 }, opts);
     this.rnd = rng(this.o.seed); this.ev = []; this.id = 1; this.t = 0; this.ws = 1; this.ps = 1;
     this.en = []; this.shots = []; this.foe = []; this.pud = []; this.orbs = []; this.rings = [];
     this.stats = { time: 0, fired: 0, hit: 0, blocked: 0, crit: 0, dodge: 0, kills: 0, right: 0, downs: 0, earned: 0, hurt: 0 };
@@ -262,8 +265,9 @@ class Sim {
   rank() { return this.style >= 75 ? 3 : this.style >= 45 ? 2 : this.style >= 20 ? 1 : 0; }
   addStyle(n) { this.style = clamp(this.style + n, 0, 100); }
   pay(v, x, y, z) { this.atp += v; this.stats.earned += v; this.emit('atp', { n: v, x, y, z }); }
-  /* killed microbes shed antigen: it stays where it fell until you walk over it */
-  shed(n, x, z, parts = 1) { if (!n) return; const v = Math.round(n * (1 + this.rank() * .15) / parts); for (let i = 0; i < parts; i++) { let X = x, Z = z; for (let k = 0; k < 8; k++) { const a = this.rnd() * TAU, q = parts > 1 ? 1.6 + this.rnd() * 1.8 : this.rnd() * .6; X = x + Math.sin(a) * q; Z = z + Math.cos(a) * q; if (sdf(X, Z) < -2 && SOLIDS.every(o => hyp(o.x - X, o.z - Z) > o.r + .7)) break; } this.orbs.push({ id: this.id++, k: 'ag', n: v, x: X, z: Z, y: height(x, z) + 1.6, t: 0 }); } }
+  /* every kill pays its antigen straight away, more with a higher style rank */
+  reward(n, x, y, z) { if (n) this.pay(Math.round(n * (1 + this.rank() * .15) * this.lv().pay), x, y, z); }
+  lv() { return LEVELS[this.o.level] || LEVELS[1]; }
   /* how far along the run is, 0 to 1: early microbes attack less often and in smaller groups */
   heat() { let n = 0; for (const c of this.col) if (!c.left) n++; return clamp(n / 10, 0, 1); }
   load(i, k) { setLoad(i, k); this.emit('load', { i }); }
@@ -338,7 +342,7 @@ class Sim {
   }
   kill(e, drug, crit) {
     const K = KINDS[e.kind], id = drug < 0 ? '' : DRUGS[drug].id, right = this.first(e.kind).includes(id); e.dead = true; this.drop(e); this.stats.kills++; if (right) this.stats.right++; this.addStyle(8 + (this.lastDrug !== drug ? 7 : 0)); this.lastDrug = drug;
-    const y = this.cy(e); this.emit('kill', { x: e.x, y, z: e.z, kind: e.kind, crit, right }); if (!e.boss) this.shed(K.atp * (crit ? 1.25 : 1) * (right ? 2 : 1), e.x, e.z, right ? 2 : 1);
+    const y = this.cy(e); this.emit('kill', { x: e.x, y, z: e.z, kind: e.kind, crit, right }); if (!e.boss) this.reward(K.atp * (crit ? 1.25 : 1) * (right ? 2 : 1), e.x, y, e.z);
     if (!K.virus && !e.boss) { const r = e.col != null ? this.col[e.col].a : this.zone || 0, shut = !this.passed(r); this.kz[r] = (this.kz[r] || 0) + 1; if (shut && this.passed(r)) this.emit('pass', { a: r }); }
     /* spend reserve where a narrower drug would do, and the survivors learn to resist it */
     if (drug === 2 && !right && !e.boss && ++this.abuse % 2 === 0) { const l = this.en.filter(o => !o.dead && !o.boss && !KINDS[o.kind].virus && !o.res && !this.first(o.kind).includes(id)).sort((a, b) => hyp(a.x - e.x, a.z - e.z) - hyp(b.x - e.x, b.z - e.z)).slice(0, 2); for (const o of l) o.res = id; if (e.col != null) this.col[e.col].res = id; this.emit('resist', { drug, n: l.length }); }
@@ -349,8 +353,8 @@ class Sim {
     if (e.col != null) {
       const c = this.col[e.col];
       if (c.left > 0 && --c.left === 0) {
-        this.emit('colony', { id: c.id, x: c.x, y: c.y, z: c.z, a: c.a }); this.shed(25, c.x, c.z, 3);
-        if (this.cleared(c.a)) { this.pud = this.pud.filter(q => zone(q.x, q.z) !== c.a); this.emit('clear', { a: c.a, n: this.nClear(), gate: REG[c.a].kind === 'sac' && this.nClear() === NEED }); this.shed(50, c.x, c.z, 4); }
+        this.emit('colony', { id: c.id, x: c.x, y: c.y, z: c.z, a: c.a }); this.reward(25, c.x, c.y + 1.5, c.z);
+        if (this.cleared(c.a)) { this.pud = this.pud.filter(q => zone(q.x, q.z) !== c.a); this.emit('clear', { a: c.a, n: this.nClear(), gate: REG[c.a].kind === 'sac' && this.nClear() === NEED }); this.reward(50, c.x, c.y + 3, c.z); }
       }
     }
   }
@@ -387,15 +391,11 @@ class Sim {
     this.movePlayer(pd, inp); if (!this.toss(pd, inp)) this.fire(pd, inp); this.moveShots(pd); this.moveBombs(pd); this.moveEnemies(wd); this.moveFoe(wd); this.director(wd);
     this.en = this.en.filter(e => !e.dead);
     for (const o of this.orbs) {
-      if (o.k === 'ag') { o.t += rdt; if (!o.pull) o.y = Math.max(ground(o.x, o.z) + .85, o.y - 5 * rdt); 
-        /* within reach, a coin lifts off and speeds toward him; once it has started it always arrives */
-        const mx = p.x - o.x, my = p.y + 1 - o.y, mz = p.z - o.z, md = hyp(mx, my, mz) || 1; if (o.t > .45 && !o.pull && hyp(mx, mz) < 14 && Math.abs(my) < 9) o.pull = 3;
-        if (o.pull) { o.pull = Math.min(34, o.pull + 38 * rdt); const st = Math.min(md, o.pull * rdt); o.x += mx / md * st; o.y += my / md * st; o.z += mz / md * st; if (md - st < .9) { o.got = true; this.pay(o.n, o.x, o.y + .6, o.z); } } continue; }
       o.t += rdt; const dx = p.x - o.x, dy = p.y + 1 - o.y, dz = p.z - o.z, d = hyp(dx, dy, dz) || 1;
       if (d < (o.k === 'gun' ? 3 : 9) || o.t > 6) { const s = Math.min(d, (16 + o.t * 4) * rdt); o.x += dx / d * s; o.y += dy / d * s; o.z += dz / d * s; } else o.y = Math.max(ground(o.x, o.z) + 1, o.y - 4 * rdt);
       if (d < 1.4 && !o.got) { o.got = true; if (o.k === 'ammo') p.ammo[o.drug] = Math.max(p.ammo[o.drug], Math.min(this.cap(o.drug), p.ammo[o.drug] + [15, 12, 7][o.drug])); else if (this.own[o.gun]) this.pay(80, o.x, o.y, o.z); else { this.own[o.gun] = true; } this.emit('orb', { what: o.k, drug: o.drug, gun: o.gun, x: o.x, y: o.y, z: o.z }); }
     }
-    this.orbs = this.orbs.filter(o => !o.got && o.t < (o.k === 'ag' ? 120 : 25));
+    this.orbs = this.orbs.filter(o => !o.got && o.t < 25);
   }
 
   /* things that move with the breath: also used by the opening scene */
@@ -647,17 +647,18 @@ class Sim {
     if (this.over || this.o.passive) { this.zone = zone(this.p.x, this.p.z); return; } const p = this.p, z = this.zone, n = this.en.length;
     if (this.grace > 0) { this.grace -= dt; return; } /* a clear field first */
     /* the first stages stay calm: few at once, one at a time */
-    const area = REG[z].kind, kills = this.stats.kills, most = area === 'mouth' ? (kills < 4 ? 1 : 2) : { pharynx: 3, larynx: 4, trachea: 5 }[area] || 5 + 7 * this.heat(), wait = { mouth: 4.5, pharynx: 2.4, larynx: 1.8, trachea: 1.4 }[area] || .5; this.gap -= dt;
-    for (const c of this.col) {
+    const L = this.lv(), area = REG[z].kind, kills = this.stats.kills, most = area === 'mouth' && kills < 4 ? 1 : Math.max(1, Math.round((area === 'mouth' ? 2 : { pharynx: 3, larynx: 4, trachea: 5 }[area] || 5 + 7 * this.heat()) * L.crowd)), wait = ({ mouth: 4.5, pharynx: 2.4, larynx: 1.8, trachea: 1.4 }[area] || .5) * L.pace; this.gap -= dt;
+    const more = []; for (const c of this.col) {
       c.cd -= dt; if (!c.left) continue; const d = hyp(c.x - p.x, c.z - p.z);
-      if (d < 33 && (d < 24 || zone(c.x, c.z) === z) && c.left > c.out && c.out < c.cap && this.en.length < most && this.gap <= 0 && c.cd <= 0) { let x = c.x, zz = c.z; const zc = zone(c.x, c.z); for (let i = 0; i < 12; i++) { const a = this.rnd() * TAU, q = 3 + this.rnd() * 11, X = c.x + Math.sin(a) * q, Z = c.z + Math.cos(a) * q; if (sdf(X, Z) < -2 && zone(X, Z) === zc && hyp(X - p.x, Z - p.z) > (this.t < 60 ? 13 : 9) && SOLIDS.every(o => hyp(o.x - X, o.z - Z) > o.r + 1) && this.en.every(o => hyp(o.x - X, o.z - Z) > 5)) { x = X; zz = Z; break; } }
-        const e = this.spawn(c.mix[(c.n++) % c.mix.length], x, zz, { col: c.id, res: c.res }); if (e.hide) { const q = this.coverFor(e); if (q) { const ax = q.x - p.x, az = q.z - p.z, al = hyp(ax, az) || 1, X = q.x + ax / al * (q.r + e.r + .5), Z = q.z + az / al * (q.r + e.r + .5); if (sdf(X, Z) < -1.6) { e.x = X; e.z = Z; e.cover = q; e.lurk = 1 + this.rnd() * 2.5; } } } c.out++; c.cd = 1.1; this.gap = wait; }
+      if (d < 33 && (d < 24 || zone(c.x, c.z) === z) && c.left > c.out && c.out < Math.max(1, Math.round(c.cap * L.crowd)) && this.en.length < most && this.gap <= 0 && c.cd <= 0) { let x = c.x, zz = c.z; const zc = zone(c.x, c.z); for (let i = 0; i < 12; i++) { const a = this.rnd() * TAU, q = 3 + this.rnd() * 11, X = c.x + Math.sin(a) * q, Z = c.z + Math.cos(a) * q; if (sdf(X, Z) < -2 && zone(X, Z) === zc && hyp(X - p.x, Z - p.z) > (this.t < 60 ? 13 : 9) && SOLIDS.every(o => hyp(o.x - X, o.z - Z) > o.r + 1) && this.en.every(o => hyp(o.x - X, o.z - Z) > 5)) { x = X; zz = Z; break; } }
+        const e = this.spawn(c.mix[(c.n++) % c.mix.length], x, zz, { col: c.id, res: c.res }); if (e.hide) { const q = this.coverFor(e); if (q) { const ax = q.x - p.x, az = q.z - p.z, al = hyp(ax, az) || 1, X = q.x + ax / al * (q.r + e.r + .5), Z = q.z + az / al * (q.r + e.r + .5); if (sdf(X, Z) < -1.6) { e.x = X; e.z = Z; e.cover = q; e.lurk = 1 + this.rnd() * 2.5; } } } c.out++; c.cd = 1.1 * L.pace; this.gap = wait; if (this.en.length < most && this.rnd() < L.extra) more.push(e.kind); }
     }
     const near = (kind, lo, hi) => { for (let i = 0; i < 14; i++) { const a = this.rnd() * TAU, q = lo + this.rnd() * (hi - lo), x = p.x + Math.sin(a) * q, zz = p.z + Math.cos(a) * q; if (sdf(x, zz) < -2.5 && zone(x, zz) === z) return this.spawn(kind, x, zz); } };
+    for (const q of more) near(q, 11, 20);
     /* RSV drifts through the bronchioles. No antibiotic touches it, but it burns out by itself. */
     const k = REG[z].kind; this.swarm -= dt; const vir = VIRAL[k]; if (vir && this.swarm <= 0) { /* viruses stay rare early on and only gather in the bronchioles */ const [num, gap, max] = { adeno: [1, 48, 1], para: [1, 36, 1], rsv: [2, 24, 3] }[vir]; this.swarm = gap; const have = this.en.filter(e => e.kind === vir).length, add = Math.min(num, max - have); for (let i = 0; i < add; i++) near(vir, 12, 22); if (add > 0) this.emit('swarm', { kind: vir }); }
     /* stragglers, so there is always something to earn from */
-    this.roam -= dt; if (this.roam <= 0) { this.roam = 8; const m = { mouth: ['viridans', 'anaer'], pharynx: ['gas'], larynx: ['hflu'], trachea: ['pertussis', 'mssa'], bronchus: ['hflu', 'pneumo'], bronchiole: ['myco', 'legio'], sac: ['pneumo'], paren: ['mssa', 'anaer'], abscess: [] }[k]; if (!this.boss && n < (area === 'mouth' ? 1 : 2) && m.length && !this.nearShop) near(m[Math.floor(this.rnd() * m.length)], 14, 24); }
+    this.roam -= dt; if (this.roam <= 0) { this.roam = 8 * L.pace; const m = { mouth: ['viridans', 'anaer'], pharynx: ['gas'], larynx: ['hflu'], trachea: ['pertussis', 'mssa'], bronchus: ['hflu', 'pneumo'], bronchiole: ['myco', 'legio'], sac: ['pneumo'], paren: ['mssa', 'anaer'], abscess: [] }[k]; if (!this.boss && n < Math.max(1, Math.round((area === 'mouth' ? 1 : 2) * L.crowd)) && m.length && !this.nearShop) near(m[Math.floor(this.rnd() * m.length)], 14, 24); }
     for (const e of this.en) if (!e.boss) { const d = hyp(e.x - p.x, e.z - p.z); e.far = d > 27 ? (e.far || 0) + dt : 0; if (d > 48 || e.far > 3) { e.dead = true; this.drop(e); } } /* strays go back to their colony */
     if (!this.boss && z === 12 && p.z > GATE_Z + 8) { this.en.forEach(e => { e.dead = true; this.drop(e); }); this.en = []; this.boss = this.spawn('boss', N.abs.x, N.abs.z + 6, { boss: true, tm: 1.6, cd: 2.5 }); this.emit('boss', {}); }
   }
@@ -678,7 +679,6 @@ class Bot {
     let best = null, bd = 1e9; for (const e of s.en) { if (e.st === 'rise' || KINDS[e.kind].virus && bd < 1e9) continue; let d = hyp(e.x - p.x, e.z - p.z) * (e.boss ? 1.5 : 1) + (KINDS[e.kind].virus ? 100 : 0); if (d < bd) { bd = d; best = e; } }
     const go = s.goal(), poor = s.gateOpen() ? !s.has(2) : !s.has(0) && !s.has(1); if (!s.nearShop && (p.hp < p.max * (.25 + .3 * this.k) || poor)) this.toShop = true; if (s.nearShop && (p.hp >= p.max * .94 || s.healing)) this.toShop = false; const fresh = SHOPS.filter((q, i) => !s.used.includes(i)); if (!fresh.length && !poor) this.toShop = false;
     let g0 = go || p; if (this.toShop) { let b = 1e9; const set = fresh.length ? fresh : SHOPS; if (!set.includes(this.to)) { this.to = null; for (const q of set) { const d = route(p, q).d; if (d < b) { b = d; this.to = q; } } } const q = this.to; g0 = hyp(p.x - q.x, p.z - q.z) < 9 ? { x: q.px, z: q.pz } : q; } else this.to = null;
-    if (!best || bd > 15) { let b = 26; for (const o of s.orbs) if (o.k === 'ag') { const d = hyp(o.x - p.x, o.z - p.z); if (d < b && (o.skip || 0) < 6) { b = d; g0 = o; } } if (g0.k) { g0.skip = (g0.skip || 0) + dt; best = null; } }
     const rt = route(p, g0), tx = rt.x, tz = rt.z;
     let wx, wz, aimY, aimP;
     if (best && bd < (this.toShop ? 14 : 28)) {
@@ -699,6 +699,6 @@ class Bot {
     const S = Math.sin(this.ang), C = Math.cos(this.ang); inp.mx = C * wx - S * wz; inp.mz = -S * wx - C * wz; inp.yaw = this.ang; inp.pitch = this.pitch; return inp;
   }
 }
-const api = { warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, SHOPS, SOLIDS, VENTS, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
+const api = { warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(typeof self !== 'undefined' ? self : this);
