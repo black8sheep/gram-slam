@@ -14,8 +14,18 @@ const VIALS = [
   { id: 'reserve', vial: 'Reserve', tip: 'Very expensive', start: 24, cap: 80, free: 10, pack: 30, cost: 140, opts: [
     { id: 'ceftri', name: 'Ceftriaxone', short: 'Ceftriaxone', color: 0x3f8cff },
     { id: 'vanc', name: 'Vancomycin', short: 'Vancomycin', color: 0x7b6bff },
-    { id: 'mero', name: 'Meropenem', short: 'Meropenem', color: 0xff6fa8 }] }
+    { id: 'mero', name: 'Meropenem', short: 'Meropenem', color: 0xff6fa8 }] },
+  /* not chosen on the case card. The four mini bosses each leave one letter, and it works only as a set */
+  { id: 'ripe', vial: 'RIPE', tip: 'TB only', start: 0, cap: 200, free: 60, pack: 40, cost: 50, opts: [
+    { id: 'ripe', name: 'RIPE', short: 'RIPE', color: 0xff6a3d }] }
 ];
+/* what each letter is, and the side effect boards ask about */
+const RIPE = {
+  R: { n: 'Rifampin', w: 'Turns urine and tears orange, and speeds up liver enzymes' },
+  I: { n: 'Isoniazid', w: 'Can cause neuropathy. Give vitamin B6 with it' },
+  P: { n: 'Pyrazinamide', w: 'Raises uric acid, so it can set off gout' },
+  E: { n: 'Ethambutol', w: 'Can cause optic neuritis. Red and green fade first' }
+};
 const DRUG = {}; VIALS.forEach((v, i) => v.opts.forEach((o, k) => DRUG[o.id] = { ...o, v: i, k }));
 
 /* how well each drug works in the game, 0 to 1. Anything missing does nothing */
@@ -32,18 +42,20 @@ const RX = {
   kleb: { cefaz: .4, ampsul: .35, doxy: .25, ceftri: 1, mero: 1 },
   esbl: { doxy: .15, mero: 1 },
   staph: { doxy: .5, clin: .45, vanc: 1 },
-  boss: { doxy: .4, clin: .35, vanc: 1 },
+  pseudo: { mero: 1 }, mtb: { ripe: 1 },
   adeno: {}, para: {}, rsv: {}
 };
+RX.mrsaB = RX.staph; RX.pseudoB = RX.pseudo; RX.aspB = RX.anaer; RX.legioB = RX.legio; RX.boss = RX.mtb; /* the big ones follow the same rules as the small ones */
+const AS = { mrsaB: 'staph', pseudoB: 'pseudo', aspB: 'anaer', legioB: 'legio', boss: 'mtb' };
 /* the narrowest good choice: a kill with one of these sheds double antigen */
-const FIRST = { viridans: ['pen'], anaer: ['ampsul'], gas: ['pen'], hflu: ['ceftri'], pertussis: ['azi'], mssa: ['cefaz'], myco: ['azi', 'doxy'], legio: ['azi'], pneumo: ['pen'], kleb: ['ceftri'], esbl: ['mero'], staph: ['vanc'], boss: ['vanc'], adeno: [], para: [], rsv: [] };
+const FIRST = { viridans: ['pen'], anaer: ['ampsul'], gas: ['pen'], hflu: ['ceftri'], pertussis: ['azi'], mssa: ['cefaz'], myco: ['azi', 'doxy'], legio: ['azi'], pneumo: ['pen'], kleb: ['ceftri'], esbl: ['mero'], staph: ['vanc'], pseudo: ['mero'], mtb: ['ripe'], adeno: [], para: [], rsv: [] };
 /* every run is one patient, and the chart changes the best answer */
 const PATIENTS = {
   none: { name: '58-year-old man', chart: 'No drug allergies. Normal ECG.', first: {}, harm: {} },
   pcn: { name: '46-year-old woman', chart: 'Anaphylaxis to penicillin last year.', first: { viridans: ['cefaz', 'clin'], gas: ['clin'], anaer: ['clin'], pneumo: ['ceftri'] }, harm: { pen: 1.4, ampsul: 1.4 }, say: { pen: 'Penicillin allergy: every dose lowers Immunity', ampsul: 'Penicillin allergy: ampicillin-sulbactam is one too, so every dose lowers Immunity' } },
   qt: { name: '71-year-old man', chart: 'Long QT on his ECG. No allergies.', first: { myco: ['doxy'], legio: ['doxy'] }, harm: { azi: 1 }, say: { azi: 'Long QT: azithromycin prolongs it more, so every dose lowers Immunity' } }
 };
-const firstFor = (kind, pt) => (PATIENTS[pt] && PATIENTS[pt].first[kind]) || FIRST[kind];
+const firstFor = (k, pt) => { const kind = AS[k] || k; return (PATIENTS[pt] && PATIENTS[pt].first[kind]) || FIRST[kind]; };
 
 /* one line from the chart before each area. It never names the drug */
 const CHARTS = {
@@ -53,9 +65,8 @@ const CHARTS = {
   trachea: { t: 'Trachea', c: 'Two weeks of coughing fits that end in vomiting. After a bout of flu, thick pus now lines the tracheal wall. That culture grew S. aureus, mecA negative.' },
   bronchus: { t: 'Main bronchi', c: 'A COPD flare with green sputum. Gram stain shows two things: tiny gram-negative coccobacilli, and lancet-shaped gram-positive diplococci sensitive to penicillin.' },
   bronchiole: { t: 'Bronchioles', c: 'Dry cough for two weeks and a patchy X-ray that looks worse than the patient. He also just left a hotel where two guests now have pneumonia and diarrhea. Gram stain: no organisms seen. The baby at home is wheezing.' },
-  sac: { t: 'Alveoli', c: 'Rusty sputum from the lower lobes: lancet-shaped diplococci, sensitive to penicillin. A second lower-lobe rod grew only on charcoal yeast extract. Thick, dark red sputum from the upper lobes: an encapsulated gram-negative rod. One upper-lobe strain makes an ESBL.' },
-  paren: { t: 'Lung parenchyma', c: 'Found asleep after heavy drinking last week. Foul sputum and a cavity on CT. It grew mouth anaerobes and S. aureus, mecA negative.' },
-  abscess: { t: 'Abscess', c: 'The wall of the cavity grew S. aureus again. This time mecA is positive.' }
+  sac: { t: 'Alveoli', c: 'Rusty sputum from the lower lobes: lancet-shaped diplococci, sensitive to penicillin. A second lower-lobe rod grew only on charcoal yeast extract. Thick, dark red sputum from the upper lobes: an encapsulated gram-negative rod. One upper-lobe strain makes an ESBL. Something larger waits at the end of each lobe.' },
+  abscess: { t: 'TB effusion', c: 'Close contact with active TB two months ago. CT: a lower-lobe lesion, swollen hilar nodes on the same side, and a large pleural effusion. The fluid is an exudate full of lymphocytes, with high adenosine deaminase. Acid-fast stain: red rods that shrug off every vial so far. This is primary TB, which favors the lower lungs. Reactivation favors the upper lobes.' }
 };
 
 /* the cheat sheet: an entry opens once you have cleared that microbe */
@@ -74,7 +85,9 @@ const CHEAT = {
   pneumo: { g: 'Lancet-shaped gram-positive diplococci', w: 'Bronchi and alveoli', best: 'Penicillin if susceptible', also: 'Ceftriaxone if penicillin-resistant', no: 'Azithromycin alone: resistance is common' },
   kleb: { g: 'Encapsulated gram-negative rod', w: 'Often the upper lobes', best: 'Ceftriaxone if susceptible', also: 'Meropenem, but save it', no: 'Vancomycin, clindamycin, macrolides' },
   esbl: { g: 'Gram-negative rod that makes an ESBL', w: 'Alveoli', best: 'Meropenem', also: '', no: 'Ceftriaxone: the enzyme destroys it' },
-  staph: { g: 'Gram-positive cocci in clusters, mecA positive', w: 'Necrotizing pneumonia, abscess', best: 'Vancomycin or linezolid', also: '', no: 'Beta-lactams here: altered PBP2a. Daptomycin: surfactant inactivates it' }
+  staph: { g: 'Gram-positive cocci in clusters, mecA positive', w: 'Necrotizing pneumonia, abscess', best: 'Vancomycin or linezolid', also: '', no: 'Beta-lactams here: altered PBP2a. Daptomycin: surfactant inactivates it' },
+  pseudo: { g: 'Gram-negative rod, oxidase positive, blue-green pigment, grape-like smell', w: 'Ventilators, cystic fibrosis, bronchiectasis', best: 'Cefepime or piperacillin-tazobactam. Meropenem is the one you carry', also: 'Ceftazidime, aztreonam, ciprofloxacin', no: 'Ceftriaxone and ertapenem both miss it' },
+  mtb: { g: 'Acid-fast rod with a waxy mycolic acid wall. Grows in cords', w: 'Primary TB: middle and lower lungs with hilar nodes. Reactivation: upper lobes', best: 'RIPE: rifampin, isoniazid, pyrazinamide and ethambutol for 2 months, then rifampin and isoniazid for 4', also: '', no: 'Any single drug: resistance follows fast' }
 };
 
 /* original questions, written for this game. a = index of the right answer */
@@ -93,8 +106,12 @@ const QS = [
   { id: 'pcn', q: 'A patient with MSSA endocarditis had anaphylaxis to penicillin five years ago. Which beta-lactam can he receive with very low risk of cross-reaction?', o: ['Nafcillin', 'Ampicillin', 'Cefazolin', 'Piperacillin-tazobactam'], a: 2, w: 'Cross-reactivity follows the side chains. Cefazolin shares none with penicillin, so it can be given even after penicillin anaphylaxis.', s: 'Drug allergy practice parameter 2022' },
   { id: 'viral', q: 'A 30-year-old has sore throat, runny nose, cough and red eyes for two days. The exam shows no exudate. What is the best next step?', o: ['Rapid strep test', 'Throat culture', 'Supportive care only', 'Empiric amoxicillin'], a: 2, w: 'Clear viral features such as cough, runny nose and conjunctivitis make strep testing unnecessary. Adenovirus often does this.', s: 'CDC' },
   { id: 'cap', q: 'A 66-year-old is admitted to the ward with nonsevere community-acquired pneumonia. She has no risk factors for MRSA or Pseudomonas. Which regimen is recommended?', o: ['Azithromycin alone', 'Ceftriaxone plus azithromycin', 'Vancomycin plus cefepime', 'Ciprofloxacin alone'], a: 1, w: 'Ward patients get a beta-lactam plus a macrolide, or a respiratory fluoroquinolone alone. Macrolide monotherapy fails too often against resistant pneumococcus.', s: 'ATS/IDSA 2019' },
-  { id: 'hflu', q: 'H. influenzae from an adult with epiglottitis is resistant to ampicillin. What is the most common mechanism?', o: ['Beta-lactamase', 'Loss of the cell wall', 'Altered D-Ala-D-Ala', 'Ribosomal methylation'], a: 0, w: 'Many strains make a TEM-type beta-lactamase. Ceftriaxone resists it, which is why it is used for invasive disease.', s: 'J Clin Microbiol 2005; Merck Manual' }
+  { id: 'hflu', q: 'H. influenzae from an adult with epiglottitis is resistant to ampicillin. What is the most common mechanism?', o: ['Beta-lactamase', 'Loss of the cell wall', 'Altered D-Ala-D-Ala', 'Ribosomal methylation'], a: 0, w: 'Many strains make a TEM-type beta-lactamase. Ceftriaxone resists it, which is why it is used for invasive disease.', s: 'J Clin Microbiol 2005; Merck Manual' },
+  { id: 'inh', q: 'Two months into treatment for active TB, a 45-year-old has numb, tingling feet. Which addition to his regimen would have prevented this?', o: ['Folate', 'Pyridoxine', 'Thiamine', 'Vitamin K'], a: 1, w: 'Isoniazid depletes vitamin B6 and causes a peripheral neuropathy. Pyridoxine is given with it to people at risk, such as those with diabetes, alcohol use, pregnancy or poor nutrition.', s: 'CDC; ATS/CDC/IDSA 2016' },
+  { id: 'emb', q: 'A patient on RIPE therapy says red traffic lights look washed out. Which drug is the likely cause?', o: ['Rifampin', 'Isoniazid', 'Pyrazinamide', 'Ethambutol'], a: 3, w: 'Ethambutol can cause optic neuritis. Loss of red-green color vision often comes first, so vision is checked before and during treatment.', s: 'CDC; ATS/CDC/IDSA 2016' },
+  { id: 'psa', q: 'A ventilated patient grows Pseudomonas aeruginosa from a tracheal aspirate. Which drug has no useful activity against it?', o: ['Cefepime', 'Ceftriaxone', 'Piperacillin-tazobactam', 'Meropenem'], a: 1, w: 'Ceftriaxone does not cover Pseudomonas. Cefepime, ceftazidime, piperacillin-tazobactam and meropenem do. Ertapenem is the carbapenem that misses it.', s: 'IDSA AMR guidance' },
+  { id: 'ghon', q: 'A child who lives with a relative with active TB has a small lower-lobe lesion and swollen hilar nodes on the same side. What does this pattern suggest?', o: ['Primary TB', 'Reactivation TB', 'Lung abscess from aspiration', 'Allergic aspergillosis'], a: 0, w: 'A lesion in the middle or lower lung with hilar nodes on the same side is the Ghon complex of primary TB. Reactivation usually cavitates in the upper lobes.', s: 'Merck Manual; StatPearls' }
 ];
-const api = { VIALS, DRUG, RX, FIRST, PATIENTS, firstFor, CHARTS, CHEAT, QS };
+const api = { RIPE, AS, VIALS, DRUG, RX, FIRST, PATIENTS, firstFor, CHARTS, CHEAT, QS };
 if (typeof module !== 'undefined') module.exports = api; else root.Med = api;
 })(typeof window !== 'undefined' ? window : globalThis);

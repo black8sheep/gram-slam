@@ -7,14 +7,14 @@ const time = { value: 0 }, C = h => new T.Color(h);
 /* ---------- materials: glossy, slightly see-through at the edges, like gummy tissue ---------- */
 const clear = { value: 0 }, PROP = { p: 1, q: 1, cell: 1, c: 1, en: 1 }; /* scenery that turns see-through when it is in your face */
 function gel(o = {}) {
-  const { rim = 0xffe2c8, rimK = .55, wob = 0, sway = 0, key, tri = 0, ...rest } = o;
+  const { rim = 0xffe2c8, rimK = .55, rimP = 2.6, wob = 0, sway = 0, key, tri = 0, ...rest } = o;
   const m = new T.MeshPhongMaterial({ shininess: 60, specular: 0x5e4c4a, vertexColors: true, ...rest });
   m.onBeforeCompile = s => {
     s.uniforms.uT = time; s.uniforms.uClear = clear; s.uniforms.uRim = { value: C(rim) };
     s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' +
       (wob ? `transformed += normal * sin(uT*5.+position.y*3.+position.x*2.)*${wob.toFixed(3)};` : '') +
       (sway ? `float ph=instanceMatrix[3].x*.22+instanceMatrix[3].z*.17; float b=position.y*${sway.toFixed(3)}; float w1=uT*1.7-ph*2.-position.y*1.25+position.x*.5; transformed.x+=(sin(w1)+.45*sin(w1*1.7+position.z*2.))*b; transformed.z+=(cos(w1*.8+1.)+.35*sin(w1*1.9))*b*.8; transformed.y-=abs(sin(w1))*b*.22;` : ''));
-    s.fragmentShader = 'uniform vec3 uRim;\n' + s.fragmentShader.replace('#include <fog_fragment>', `float rimF=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.6); gl_FragColor.rgb+=uRim*rimF*${rimK.toFixed(2)};\n#include <fog_fragment>`);
+    s.fragmentShader = 'uniform vec3 uRim;\n' + s.fragmentShader.replace('#include <fog_fragment>', `float rimF=pow(1.-saturate(dot(normalize(vViewPosition),normal)),${rimP.toFixed(1)}); gl_FragColor.rgb+=uRim*rimF*${rimK.toFixed(2)};\n#include <fog_fragment>`);
     if (tri) { /* sample the cell texture from three sides so steep walls never stretch */
       s.vertexShader = 'attribute float aC; varying float vC; varying vec3 vP3; varying vec3 vN3;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvP3=position; vN3=normal; vC=aC;');
       s.fragmentShader = 'varying float vC; varying vec3 vP3; varying vec3 vN3;\nvec4 tri3(sampler2D t, vec3 p){ vec3 b=pow(abs(normalize(vN3)),vec3(5.)); b/=b.x+b.y+b.z; p*=' + tri.toFixed(4) + '; return texture2D(t,p.zy)*b.x+texture2D(t,p.xz)*b.y+texture2D(t,p.xy)*b.z; }\n' + s.fragmentShader
@@ -56,6 +56,8 @@ const puckG = lathe([[.001, 0], [.95, 0], [1, .12], [1, .7], [.93, .88], [.75, .
 
 /* ---------- microbes, facing +z, centred on their body ---------- */
 const MODELS = {}; let giant, GP;
+/* one bacillus: a round-ended rod, bent a little */
+const tbRod = (() => { const g = capsule(.3, 2.6, 9).clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXY(i, x, y); } g.rotateZ(Math.PI / 2); for (let i = 0; i < p.count; i++) { const x = p.getX(i), a = x * .27; p.setXYZ(i, Math.sin(a) / .27 - p.getY(i) * Math.sin(a), (1 - Math.cos(a)) / .27 + p.getY(i) * Math.cos(a), p.getZ(i)); } g.computeVertexNormals(); return g; })();
 function model(kind, parts, shell, ink = .055) { const g = bake(parts); MODELS[kind] = { g, ink: puff(bake(parts.filter(p => !p.noInk)), ink), shell }; }
 {
   const P1 = 0xf0218c, P2 = 0xff6fb8, V1 = 0x6a2fd0, V2 = 0xa06bff, A1 = 0xf2a516, A2 = 0xffd45e;
@@ -103,16 +105,53 @@ function model(kind, parts, shell, ink = .055) { const g = bake(parts); MODELS[k
   model('staph', [...grapes([[0, .05, .42, .5], [-.72, .2, .2, .46], [.7, .02, .22, .48], [-.35, .75, .05, .45], [.4, .72, .02, .47], [-.38, -.55, .15, .44], [.42, -.58, .1, .43], [0, .1, -.55, .5], [-.95, -.38, -.2, .38], [1.05, .55, -.15, .38], [.02, 1.2, -.12, .36], [-.7, .55, -.5, .42], [.7, .3, -.55, .42]], 1), ...dirs(20, d => [{ g: capsule(.06, .16, 8), c: 0xc8203c, c2: 0xff6a78, p: [d.x * 1.16, d.y * 1.14 + .15, d.z * .95], r: turn(d) }]).flat()], null, .05);
   /* methicillin-sensitive strain: paler, no altered PBP2a */
   model('mssa', [...grapes([[0, .05, .42, .5], [-.72, .2, .2, .46], [.7, .02, .22, .48], [-.35, .75, .05, .45], [.4, .72, .02, .47], [-.38, -.55, .15, .44], [.42, -.58, .1, .43], [0, .1, -.55, .5], [-.7, .55, -.5, .42], [.7, .3, -.55, .42]], .92).map(p => p.g === sph ? { ...p, c: p.c === A1 ? 0xe8c470 : 0xdcb560, c2: 0xfff0c4 } : p)], null, .05);
-  model('boss', [...dirs(34, (d, i) => ({ g: sph, c: i % 2 ? 0xe39a10 : 0xd08406, c2: 0xffd15c, p: [d.x * (2.15 + (i % 5) * .13), d.y * (2 + (i % 4) * .12), d.z * 2.15], s: .86 + (i % 4) * .09 })), { g: sph, c: 0x9a5a10, s: 2.1 }, ...[[-2.6, 1.7, .4, .72], [2.7, 1.5, .2, .78], [-2.9, -.6, .5, .66], [2.9, -.9, .4, .7], [.4, 3, .1, .74], [-1, 2.8, -.4, .66]].map(([x, y, z, q]) => ({ g: sph, c: 0xe39a10, c2: 0xffd15c, p: [x, y, z], s: q }))], { g: sph, s: [3.7, 3.45, 3.5], c: 0xfff0d0, o: .13 }, .1);
+  { /* MRSA at the end of the right upper lobe: a cluster the size of a boulder */ const k = .66; model('mrsaB', [...dirs(34, (d, i) => ({ g: sph, c: i % 2 ? 0xe39a10 : 0xd08406, c2: 0xffd15c, p: [d.x * (2.15 + (i % 5) * .13) * k, d.y * (2 + (i % 4) * .12) * k, d.z * 2.15 * k], s: (.86 + (i % 4) * .09) * k })), { g: sph, c: 0x9a5a10, s: 2.1 * k }, ...dirs(26, d => ({ g: capsule(.07, .2, 8), c: 0xc8203c, c2: 0xff6a78, p: [d.x * 2, d.y * 1.95, d.z * 2], r: turn(d) })), ...[[-2.6, 1.7, .4, .72], [2.7, 1.5, .2, .78], [-2.9, -.6, .5, .66], [2.9, -.9, .4, .7], [.4, 3, .1, .74]].map(([x, y, z, q]) => ({ g: sph, c: 0xe39a10, c2: 0xffd15c, p: [x * k, y * k, z * k], s: q * k }))], null, .08); }
+  /* Pseudomonas: blue-green rod with one polar flagellum. The big one is three rods wrapped in slimy biofilm */
+  model('pseudo', [{ g: capsule(.4, 1.1, 20), c: 0x12857d, c2: 0x7fe6d4, r: X }]);
+  model('pseudoB', [[0, 0, 0, 1], [-.35, 1.15, .55, .72], [.3, -.95, -.6, .74], [.25, .7, -1.05, .62]].map(([x, y, z, q], i) => ({ g: capsule(.86 * q, 2.3 * q, 22), c: i ? 0x176f78 : 0x12857d, c2: 0x7fe6d4, p: [x, y, z], r: [0, 0, Math.PI / 2 + (i - 1) * .1 * (i ? 1 : 0)] })), { g: capsule(1.75, 2, 28), r: X, c: 0xa9c978, o: .34 }, .08);
+  /* aspirated mouth flora: a mat of tapered rods with cocci caught in it */
+  model('aspB', [...dirs(20, (d, i) => ({ g: spin, c: i % 3 ? 0xa62a44 : 0x7d2a4c, c2: 0xf08a98, p: [d.x * 1.15, d.y * 1.05, d.z * 1.15], s: [1.5, 1.05 + (i % 3) * .18, 1.5], r: [d.z * 1.4 + i, i * 1.3, d.x * 1.3] })), { g: sph, c: 0x5a1c36, s: 1.25 }, ...dirs(16, (d, i) => ({ g: sph, c: 0x5a35b8, c2: 0xb79bff, p: [d.x * 1.85, d.y * 1.7, d.z * 1.85], s: .26 + (i % 3) * .06 }))], null, .08);
+  /* Legionella: living inside the macrophage that ate it. Rods crowd one large vacuole */
+  model('legioB', [...Array.from({ length: 13 }, (_, i) => { const a = i / 13 * TAU, k = 1 + (i % 3) * .07; return { g: sph, c: 0xe08aa0, c2: 0xf8c3cf, p: [Math.cos(a) * 2.25 * k, -1.75 + (i % 2) * .3, Math.sin(a) * 2.25 * k], s: [.85, .7, .62], r: [0, -a, 0] }; }), { g: new T.TorusGeometry(.8, .42, 12, 24, Math.PI * 1.25), c: 0x7d3f8f, c2: 0xb988cc, p: [-.95, 1.05, -.5], r: [.5, .6, .4] }, ...dirs(20, (d, i) => ({ g: capsule(.17, .72, 12), c: 0x1f6f9c, c2: 0x8fd6f2, noInk: true, p: [.35 + d.x * 1.15, -.15 + d.y * .95, .35 + d.z * 1.15], r: [i, d.x * 2, d.z * 2 + i] })), { g: sph, c: 0x143a55, noInk: true, p: [.35, -.15, .35], s: .85 }], { g: sph, s: [2.75, 2.5, 2.75], c: 0xf2a9bd, o: .42 }, .08);
+  /* TB: slim, slightly bent rods, crimson from the acid-fast stain. On its own, a few stay joined in a V, the way they snap apart when they divide */
+  model('mtb', [[-.42, .1, 0, .5], [.42, .08, .06, -.55], [.05, -.34, -.22, .1]].map(([x, y, z, a], i) => ({ g: tbRod, c: i === 2 ? 0x7d0f24 : 0x9c1530, c2: 0xe8637c, p: [x, y, z], s: .42, r: [0, i * .3, a] })), null, .045);
+  model('boss', [{ g: sphS, c: 0x9c1530, s: .1 }]); /* drawn rod by rod below */
 }
 /* moving parts: a flagellum that spins as a rigid corkscrew, and type IV pili that reach out and reel in */
 const flagG = (() => { const p = [], c = []; for (let i = 0; i <= 44; i++) { const t = i / 44, q = .19 * Math.min(1, t * 3.2), w = t * TAU * 2.6; p.push(new T.Vector3(-.86 - t * 2.1, Math.cos(w) * q, Math.sin(w) * q)); } const cv = new T.CatmullRomCurve3(p); return [bake([{ g: new T.TubeGeometry(cv, 90, .042, 7), c: 0xbfe6f5, c2: 0xe9f8ff }]), bake([{ g: new T.TubeGeometry(cv, 90, .078, 7), c: 0xffffff }])]; })();
+/* a letter of the TB regimen: a stoppered glass vial of tablets */
+const RCOL = { R: 0xff5a2c, I: 0xffd84d, P: 0xb98cff, E: 0x5fd6c0 };
+function ripeVial(l) {
+  const g = new T.Group(), c = RCOL[l], body = bake([{ g: cyl, c: 0xc9d4e6, c2: 0xffffff, p: [0, .74, 0], s: [.34, .2, .34] }, { g: cyl, c: 0x3a4a6b, c2: 0x7f93bd, p: [0, .56, 0], s: [.27, .2, .27] }, ...Array.from({ length: 16 }, (_, i) => { const a = i * 2.4, q = .085 * Math.sqrt(i + .3); return { g: capsule(.1, .13, 8), c, c2: 0xffffff, p: [Math.cos(a) * q, -.42 + (i % 4) * .17, Math.sin(a) * q], r: [i, i * 2, i * 3] }; })]), glass = new T.Mesh(new T.CylinderGeometry(.46, .46, 1.15, 28), new T.MeshPhongMaterial({ color: 0xe6f4ff, transparent: true, opacity: .28, shininess: 160, specular: 0xffffff, depthWrite: false })); glass.position.y = -.1;
+  const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'); x.font = '600 104px "Pixelify Sans", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = '#0d1526'; x.strokeText(l, 64, 70); x.fillStyle = '#' + c.toString(16).padStart(6, '0'); x.fillText(l, 64, 70); const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(k), transparent: true, depthWrite: false })); sp.scale.setScalar(1.7); sp.position.y = 2.05;
+  const beam = new T.Mesh(new T.CylinderGeometry(.95, 1.25, 9, 24, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { c: { value: C(c) } }, vertexShader: 'varying float v; void main(){ v=uv.y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 c; varying float v; void main(){ gl_FragColor=vec4(c,pow(1.-v,1.8)*.5); }' })); beam.position.y = 3;
+  const v = new T.Group(); v.add(new T.Mesh(body, microMat), new T.Mesh(puff(bake([{ g: cyl, c: 0, p: [0, -.1, 0], s: [.46, 1.15, .46] }, { g: cyl, c: 0, p: [0, .74, 0], s: [.34, .2, .34] }]), .05), inkMat), glass); v.scale.setScalar(1.35); g.add(v, sp, beam); return g;
+}
 const piliG = (() => { const l = []; for (let i = 0; i < 7; i++) { const t = i / 7 * TAU, y = Math.cos(t) * .2, z = Math.sin(t) * .2; l.push({ g: new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(0, y * .4, z * .4), new T.Vector3(.5, y * 1.1, z * 1.1), new T.Vector3(1, y * 2.1, z * 2.1)]), 8, .012, 5), c: 0xe9ecd0 }, { g: sphS, c: 0xfff8e8, p: [1, y * 2.1, z * 2.1], s: .026 }); } return bake(l); })();
 const microMat = gel({ rim: 0xffffff, rimK: .5, wob: .025, key: 'm' }), flashMat = new T.MeshBasicMaterial({ color: 0xffffff }), slowMat = gel({ rim: 0x5dffa6, rimK: 1.1, wob: .012, color: 0xa9e6bf, key: 's' });
+/* the last boss: about 150 rods in cords and stacks with gaps between them. TB cannot swim or crawl, so the mass moves by growing: rods slide along each other, dividing pairs snap into a V, and the cords reach out and drag the rest along */
+/* one rod of a cord, shared by the mass, the cords it swings and the ones that feed its shell */ let tbCord = null;
+const tbMat = gel({ rim: 0xffa3ad, rimK: 1.5, rimP: 2, shininess: 20, specular: 0x4a1420, key: 'tb' });
+function cordG() { return tbCord || (tbCord = bake([{ g: tbRod, c: 0x5c0618, c2: 0xb01c3c }])); }
+/* rods end to end along a line: n of them, laid out each frame by the caller */
+function cords(n) { const g = cordG(), m = new T.InstancedMesh(g, tbMat, n), k = new T.InstancedMesh(tbPuff || (tbPuff = puff(g, .06)), inkMat, n), G = new T.Group(); m.frustumCulled = k.frustumCulled = false; G.add(m, k); G.userData = { m, k, n }; return G; }
+let tbPuff = null;
+function tbMass() { cordG();
+  const r = S.rng(23), rods = [], V = (x, y, z) => new T.Vector3(x, y, z), put = (p, d, k, cord) => rods.push({ p: p.clone(), d: d.clone().normalize(), k, cord, ph: r() * TAU, sn: r() * 7, side: r() < .5 ? 1 : -1 });
+  /* cords: end to end, wandering outward from the middle, some doubled up side by side */
+  for (let c = 0; c < 24; c++) { const a = c / 24 * TAU * 3 + r() * .5, up = (r() - .3) * 1.5; let d = V(Math.cos(a), up, Math.sin(a)).normalize(), p = V(Math.cos(a) * .9, (r() - .3) * 2.2, Math.sin(a) * .9); const n = 4 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { p.addScaledVector(d, 1.12); if (p.y < -3.2) { p.y = -3.2; d.y = Math.abs(d.y) * .3; } if (p.y > 4) d.y = -Math.abs(d.y); const k = .92 + r() * .28; put(p, d, k, i / n); if (r() < .55) { const s = V(-d.z, r() - .5, d.x).normalize().multiplyScalar(.85 * k); put(p.clone().add(s).addScaledVector(d, (r() - .5) * 1.1), d, k * .95, i / n); } p.addScaledVector(d, 1.12); d.add(V((r() - .5) * 1.1, (r() - .5) * .9, (r() - .5) * 1.1)).normalize(); if (Math.hypot(p.x, p.z) > 6.2) { d.x -= p.x * .22; d.z -= p.z * .22; d.normalize(); } } }
+  const geo = tbCord, n = rods.length, m = new T.InstancedMesh(geo, tbMat, n), ink2 = new T.InstancedMesh(tbPuff || (tbPuff = puff(geo, .06)), inkMat, n), M = new T.Matrix4(), q = new T.Quaternion(), qs = new T.Quaternion(), P = V(0, 0, 0), D = V(0, 0, 0), S3 = V(0, 0, 0), xA = V(1, 0, 0), ax = V(0, 0, 0); m.frustumCulled = ink2.frustumCulled = false;
+  const move = (t, reach, heave, rear = 0) => { rods.forEach((o, i) => {
+      const slide = Math.sin(t * .8 + o.ph) * .5, w = (t * .42 + o.sn) % 7, snap = w < .12 ? w / .12 : w < 2.4 ? 1 - (w - .12) / 2.28 : 0, front = Math.max(0, o.p.z / 6) * o.cord; D.copy(o.d); P.copy(o.p).addScaledVector(D, slide);
+      const wave = Math.sin(t * 1.5 - o.p.z * .55 + o.p.x * .3); P.y += wave * .32 * (1 + heave); P.x *= 1 - heave * .14; P.z = P.z * (1 + heave * .2) + front * reach * 4.2 + Math.sin(t * 1.1 + o.ph) * .12; P.x += Math.sin(t * .9 + o.p.z * .5) * .16;
+      if (rear) { /* it rears up: the whole tangle climbs, swaying, thinner toward the top */ const h = P.y + 3.4, u = Math.max(0, Math.min(1, h / 8)); P.y = h * (1 + rear * 1.25) - 3.4; const w = 1 - rear * .38 * u; P.x = P.x * w + Math.sin(t * .9 + u * 2.6) * rear * u * 1.5; P.z = P.z * w + rear * u * u * 2.2; D.y += rear * .7 * (D.y < 0 ? -1 : 1); D.normalize(); }
+      ax.set(-D.z, .35, D.x).normalize(); q.setFromUnitVectors(xA, D); qs.setFromAxisAngle(ax, o.side * (snap * .75 + Math.sin(t * 1.3 + o.ph) * .07)); q.premultiply(qs); M.compose(P, q, S3.setScalar(o.k)); m.setMatrixAt(i, M); ink2.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = ink2.instanceMatrix.needsUpdate = true; };
+  move(0, 0, 0); return { m, ink: ink2, move };
+}
 const shellMats = {};
 function microbe(kind) {
-  const M = MODELS[kind], g = new T.Group(), body = new T.Group(); g.add(body); const mesh = new T.Mesh(M.g, microMat); body.add(mesh, new T.Mesh(M.ink, inkMat)); g.userData = { body, mesh };
-  if (kind === 'legio') { const f = new T.Group(); f.add(new T.Mesh(flagG[0], microMat), new T.Mesh(flagG[1], inkMat)); body.add(f); g.userData.flag = f; }
+  const M = MODELS[kind], g = new T.Group(), body = new T.Group(); g.add(body); const mesh = new T.Mesh(M.g, microMat); body.add(mesh, new T.Mesh(M.ink, inkMat)); g.userData = { body, mesh }; if (kind === 'boss') { const q = tbMass(); body.add(q.m, q.ink); g.userData.tb = q; }
+  if (kind === 'legio' || kind === 'pseudo' || kind === 'pseudoB') { const f = new T.Group(), h = new T.Group(); f.add(new T.Mesh(flagG[0], microMat), new T.Mesh(flagG[1], inkMat)); if (kind === 'pseudoB') { h.scale.setScalar(2.3); h.add(f); body.add(h); g.userData.flag = f; } else body.add(f); g.userData.flag = f; }
   if (kind === 'hflu' || kind === 'viridans') { const f = new T.Mesh(piliG, microMat); if (kind === 'hflu') f.position.x = .82; else { f.rotation.y = -Math.PI / 2; f.position.z = .34; } body.add(f); g.userData.pili = f; }
   if (M.shell) { const s = M.shell, mt = shellMats[kind] || (shellMats[kind] = gel({ vertexColors: false, color: s.c, transparent: true, opacity: s.o, depthWrite: false, rim: 0xffffff, rimK: .8, wob: .05, key: 'sh' })), sh = new T.Mesh(s.g, mt); if (s.s) sh.scale.set(...s.s); if (s.r) sh.rotation.set(...s.r); sh.renderOrder = 2; body.add(sh); }
   return g;
@@ -122,8 +161,8 @@ function microbe(kind) {
 const PAL = { /* healthy pink tissue; green belongs to mucus, pus and biofilm. Microbes wear the stain colours */
   mouth: { lo: 0xcf6a7a, hi: 0xf7b5ba, top: 0xac4b5f, fog: 0xeea5ad }, pharynx: { lo: 0xc96173, hi: 0xf3a7b0, top: 0xa2455a, fog: 0xe4949f }, larynx: { lo: 0xc66072, hi: 0xf0a4ac, top: 0x9b4257, fog: 0xdc8e99 },
   trachea: { lo: 0xc2606f, hi: 0xeea2a9, top: 0x964054, fog: 0xd58893 }, bronchus: { lo: 0xb75969, hi: 0xe4939b, top: 0x893b4e, fog: 0xc67983 },
-  /* still pink but inflamed further in; only the abscess itself is necrotic */
-  bronchiole: { lo: 0xaa5161, hi: 0xd4848c, top: 0x7a3546, fog: 0xb46b75 }, paren: { lo: 0x8f4452, hi: 0xba747c, top: 0x5c2b3a, fog: 0x8a4a55 }, abscess: { lo: 0x7c4654, hi: 0xa97a80, top: 0x4e2838, fog: 0x75505c },
+  /* still pink but inflamed further in; only the last hollow is dying */
+  bronchiole: { lo: 0xaa5161, hi: 0xd4848c, top: 0x7a3546, fog: 0xb46b75 }, paren: { lo: 0x8f4452, hi: 0xba747c, top: 0x5c2b3a, fog: 0x8a4a55 }, abscess: { lo: 0x9a5a68, hi: 0xdcaaa6, top: 0x5b3244, fog: 0x8d626c },
   /* sac is an alveolus you have cleared: healthy again */
   sac: { lo: 0xcf6a7a, hi: 0xf8babe, top: 0xb35367, fog: 0xefabb1 }, pus: { lo: 0xaa5560, hi: 0xd48a90, top: 0x763646, fog: 0xb16a73 }, blood: { lo: 0x9c3444, hi: 0xd4636c, top: 0x62202f, fog: 0x9d4450 }
 };
@@ -172,7 +211,7 @@ function relief(kind, x, z, s) {
   if (kind === 'abscess') return inn * (1.3 * Math.sin(x * .9 + z * .4) * Math.sin(z * 1.05) - .6); return 0;
 }
 function buildLung(scene, clearOf) {
-  const out = {}, st = 1.7, x0 = -330, z0 = -340, nx = Math.ceil(650 / st), nz = Math.ceil(930 / st), W = nx + 1, sd = new Float32Array(W * (nz + 1)), id = [new Int32Array(sd.length).fill(-1), new Int32Array(sd.length).fill(-1)];
+  const out = {}, st = 1.7, x0 = -330, z0 = -340, nx = Math.ceil(650 / st), nz = Math.ceil(985 / st), W = nx + 1, sd = new Float32Array(W * (nz + 1)), id = [new Int32Array(sd.length).fill(-1), new Int32Array(sd.length).fill(-1)];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) sd[j * W + i] = S.sdf(x0 + i * st, z0 + j * st);
   const P = [], K = [], I = [], CW = [], meta = [];
   const vert = (k, up) => { if (id[up][k] >= 0) return id[up][k]; const i = k % W, j = (k - i) / W, x = x0 + i * st, z = z0 + j * st, s = sd[k], rb = 0; const kd = S.REG[S.zone(x, z)].kind; CW.push(CELL[kd]); let y = up ? S.ceil(x, z) + relief(kd, x, z, s) + (z < -263 ? 2.6 * clamp(-s / 5, 0, 1) : 0) : S.height(x, z) - .03; id[up][k] = meta.length; meta.push({ x, z, s, up, rb }); P.push(x, y, z); K.push(1, 1, 1); return id[up][k]; };
@@ -196,6 +235,10 @@ function buildLung(scene, clearOf) {
     else if (s.type === 'macro') { /* alveolar macrophage: ruffled, kidney-shaped nucleus, carbon dust it has swallowed */
       const R = s.h / 2, cy = s.y + R * .8; shells.push({ g: sphL, c: 0xe6929f, c2: 0xf3adb5, p: [s.x, cy, s.z], s: [s.r, R * 1.15, s.r] }, ...Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU + s.ph, k = .82 + (i % 3) * .09; return { g: sph, c: 0xe08796, c2: 0xf3abb4, p: [s.x + Math.cos(a) * s.r * k, s.y + .5 + (i % 2) * .35, s.z + Math.sin(a) * s.r * k], s: [s.r * .34, .62, s.r * .26], r: [0, -a, 0] }; }));
       parts.push({ g: new T.TorusGeometry(s.r * .3, s.r * .2, 10, 20, Math.PI * 1.25), c: 0x84384b, c2: 0xbb5c70, p: [s.x, cy + R * .2, s.z], r: [.5, s.ph, .4] }); for (let i = 0; i < 16; i++) { const a = i * 2.4 + s.ph, q = s.r * .2 * Math.sqrt(i); parts.push({ g: sphS, c: i % 4 ? 0x5c2536 : 0xda7c8d, p: [s.x + Math.cos(a) * q, cy + Math.sin(i * 1.7) * R * .55, s.z + Math.sin(a) * q], s: .16 + (i % 3) * .05 }); } }
+    else if (s.type === 'case') { /* caseous necrosis: soft, cheese-like heaps */
+      parts.push({ g: sph, c: 0xd9c79c, c2: 0xfdf3d6, p: [s.x, s.y + s.h * .28, s.z], s: [s.r, s.h * .72, s.r] }); for (let i = 0; i < 15; i++) { const a = i * 2.4 + s.ph, q = s.r * .25 * Math.sqrt(i + .4), k = .34 + (i * 7 % 5) * .09; parts.push({ g: sph, c: i % 3 ? 0xe3d3ab : 0xcdb98b, c2: 0xfff8e2, p: [s.x + Math.cos(a) * q, s.y + s.h * (.98 - .85 * (q / s.r) ** 2), s.z + Math.sin(a) * q], s: [k * 1.25, k, k * 1.15] }); } }
+    else if (s.type === 'langhans') { /* Langhans giant cell: fused macrophages, nuclei in a horseshoe around the edge */
+      const R = s.h / 2, cy = s.y + R * .8; shells.push({ g: sphL, c: 0xe39aa9, c2: 0xf8c9d2, p: [s.x, cy, s.z], s: [s.r, R * 1.1, s.r] }); for (let i = 0; i < 13; i++) { const a = s.ph + i / 13 * TAU * .78; parts.push({ g: sph, c: 0x7a3c86, c2: 0xb07cc0, p: [s.x + Math.cos(a) * s.r * .74, cy + R * (.35 + (i % 2) * .16), s.z + Math.sin(a) * s.r * .74], s: [.46, .36, .34], r: [0, -a, 0] }); } parts.push({ g: puckG, c: 0xb8566c, c2: 0xe693a2, p: [s.x, s.y - .3, s.z], s: [s.r * .96, s.h * .34, s.r * .96] }); }
     else if (s.type === 'fiber') { const top = S.ceil(s.x, s.z) + 1; parts.push({ g: lathe([[1.7, 0], [1.05, .06], [.85, .3], [.8, .6], [1, .92], [1.9, 1]], 10), c: 0xed9faa, c2: 0xb5566a, p: [s.x, s.y - .5, s.z], s: [s.r, top - s.y, s.r] }); for (let i = 0; i < 5; i++) parts.push({ g: tor, c: 0xf3adb5, p: [s.x, s.y + 1.4 + i * 3.4, s.z], s: s.r * .98, r: [Math.PI / 2 + .2, 0, 0] }); }
     else if (s.type === 'tooth') { /* drawn with the dental arch below */ }
     else if (s.type === 'fungi') { parts.push({ g: lathe([[.62, -.2], [.55, .3], [.7, .52], [1, .68], [1.02, .84], [.8, .96], [.4, 1.01], [.001, 1.02]], 20), c: 0xe38d9b, c2: 0xf4aeb7, p, s: [s.r, s.h, s.r] }); for (let i = 0; i < 4; i++) shiny.push({ g: sphS, c: 0xfaccd0, p: [s.x + Math.cos(i * 1.6) * s.r * .4, s.y + s.h * .98, s.z + Math.sin(i * 1.6) * s.r * .4], s: [.22, .12, .22] }); }
@@ -318,6 +361,15 @@ function buildLung(scene, clearOf) {
   out.fluid = {}; const fb = bump.clone(); fb.needsUpdate = true; fb.repeat.set(4, 4); out.fluidTex = fb;
   S.REG.forEach((q, i) => { if (!q.fluid) return; const pus = q.fluid === 'pus', f = new T.Mesh(new T.CircleGeometry(35, 40), new T.MeshPhongMaterial({ color: pus ? 0x74833f : 0x623c2a, bumpMap: fb, bumpScale: .16, shininess: 90, specular: pus ? 0x33321c : 0x8c7367, transparent: true, opacity: .93 })); f.rotation.x = -Math.PI / 2; f.position.set(q.at.x, q.y + 1.05, q.at.z); f.userData.y = f.position.y; scene.add(f); out.fluid[i] = f; });
 
+  /* the effusion: shallow, straw-colored fluid lying over the whole floor of the last stage */
+  { const q = S.REG[12], f = new T.Mesh(new T.PlaneGeometry(430, 124, 1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { t: time, fc: { value: C(PAL.abscess.fog) } }, vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader: `uniform float t;uniform vec3 fc;varying vec3 w;
+    float wv(vec2 p){return sin(p.x*.55+t*.7+sin(p.y*.4+t*.4)*1.6)+sin(p.y*.7-t*.6+sin(p.x*.33-t*.3)*1.8);}
+    void main(){vec3 v=cameraPosition-w;float d=length(v);v/=d;float h=wv(w.xz)*.5+wv(w.zx*1.9+7.)*.25;vec3 n=normalize(vec3(cos(w.x*.9+t+h)*.09,1.,cos(w.z*1.1-t*.8+h*1.3)*.09));float f=pow(1.-max(dot(v,n),0.),3.);
+    float line=smoothstep(.09,.0,abs(fract(h*.9)-.5))*smoothstep(46.,10.,d);
+    vec3 c=mix(vec3(.80,.55,.30),vec3(.98,.84,.52),f)+vec3(1.,.93,.7)*line*.22;float s=pow(max(dot(reflect(-v,n),normalize(vec3(.2,.8,.5))),0.),50.);c+=vec3(1.,.95,.8)*s*.5;
+    float g=smoothstep(24.,95.,d);gl_FragColor=vec4(mix(c,fc,g*.8),mix(.5,.88,f));}` })); f.rotation.x = -Math.PI / 2; f.position.set(q.at.x, q.y + .28, 582); scene.add(f); out.effusion = f; }
+
   /* colonies */
   const cp = Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, q = .34 * Math.sqrt(i), y = .22 + .8 * Math.max(0, 1 - q / 1.9) * (.5 + (i % 3) * .25); return i % 2 ? { g: capsule(.17, .34, 8), c: 0x69793d, c2: 0xa0ab63, p: [Math.cos(a) * q, y, Math.sin(a) * q], r: [a, 0, 1.2 + a] } : { g: sphS, c: 0x6e7f40, c2: 0xa7b26c, p: [Math.cos(a) * q, y, Math.sin(a) * q], s: .22 }; }), cgeo = bake(cp), cink = puff(cgeo, .045), slime = bake([[0, 0, 0, 2.05, 1.45], [1.35, 0, .7, 1.1, .85], [-1.3, 0, -.6, 1.15, .95], [-.5, 0, 1.4, 1, .75]].map(([x, y, z, q, h]) => ({ g: sph, c: 0x8d9a56, c2: 0xdde3ae, p: [x, y, z], s: [q, h, q] }))), slimeM = gel({ transparent: true, opacity: .4, depthWrite: false, shininess: 120, specular: 0xa2ad66, rim: 0xdde3ae, rimK: .8, wob: .05, key: 'slime' });
   out.col = S.COLS.map(c => { const g = new T.Group(); const sl = new T.Mesh(slime, slimeM); sl.renderOrder = 2; g.add(new T.Mesh(cgeo, microMat2), new T.Mesh(cink, inkMat), sl); g.position.set(c.x, S.height(c.x, c.z), c.z); scene.add(g); return g; });
@@ -430,7 +482,7 @@ const bagG = bake([{ g: rbox(.5, .66, .26, .1), c: 0xffffff }, { g: rbox(.56, .1
 
 /* what the shooters fire, shaped like the real thing: pertussis toxin (one A part on a ring of five B parts), hydrogen peroxide bubbles, and a seven-part pore-forming toxin */
 const ringOf = (n, q, f) => Array.from({ length: n }, (_, i) => f(Math.cos(i / n * TAU) * q, Math.sin(i / n * TAU) * q, i / n * TAU));
-const TOX = { ab5: bake([...ringOf(5, .27, (x, y) => ({ g: sph, c: 0x5a2fd0, c2: 0xb79bff, p: [x, y, -.06], s: .19 })), { g: sph, c: 0xe24fd0, c2: 0xffb3f0, p: [0, 0, .24], s: [.2, .2, .27] }]),
+const TOX = { drop: bake([{ g: sph, c: 0xe9c9a0, c2: 0xfff4dc, p: [0, 0, 0], s: .42 }, { g: sph, c: 0xc42a4a, c2: 0xff8fa3, p: [0, .1, .3], s: [.12, .12, .24] }]), ab5: bake([...ringOf(5, .27, (x, y) => ({ g: sph, c: 0x5a2fd0, c2: 0xb79bff, p: [x, y, -.06], s: .19 })), { g: sph, c: 0xe24fd0, c2: 0xffb3f0, p: [0, 0, .24], s: [.2, .2, .27] }]),
   h2o2: bake([[0, 0, 0, .3], [.32, .16, -.08, .19], [-.25, .24, .1, .15], [-.1, -.32, -.14, .17], [.2, -.2, .26, .1]].map(([x, y, z, s]) => ({ g: sph, c: 0xc4efff, c2: 0xffffff, p: [x, y, z], s }))),
   pore: bake([...ringOf(7, .36, (x, y, a) => ({ g: sph, c: 0x5a2fd0, c2: 0xc3a9ff, p: [x, y, .06], s: [.19, .19, .21] })), ...ringOf(7, .22, (x, y) => ({ g: sph, c: 0xe24fd0, c2: 0xffb3f0, p: [x, y, -.2], s: [.09, .09, .2] }))]) }, TOXI = Object.fromEntries(Object.entries(TOX).map(([k, g]) => [k, puff(g, .05)])), toxM = gel({ shininess: 120, specular: 0xffffff, rim: 0xffffff, rimK: .55, key: 'm2' });
 const shieldG = new T.IcosahedronGeometry(1, 1), shieldM = new T.MeshPhongMaterial({ color: 0x7b6bff, transparent: true, opacity: .38, flatShading: true, shininess: 120, specular: 0xffffff, depthWrite: false });
@@ -446,5 +498,7 @@ function course(scene, bump) {
   for (const q of OB.spins) { const y = S.height(q.x, q.z), hub = bake([{ g: lathe([[1.25, -.4], [1.15, .2], [.85, .7], [.6, 1.1], [.3, 1.3], [.001, 1.34]], 20), c: 0xc2607a, c2: 0xf2a3b4 }, { g: tor, c: 0xf0c674, p: [0, .55, 0], s: [.95, .95, .6], r: X90 }]), arm = bake([1, -1].map(k => ({ g: lathe([[.001, 0], [.36, .02], [.34, q.len * .5], [.24, q.len * .86], [.12, q.len], [.001, q.len + .1]], 12), c: 0xe8909f, c2: 0xffd0d8, r: [k * Math.PI / 2, 0, 0] })).concat([2.2, 4.4, 6.6, 8.8].filter(d => d < q.len - .6).flatMap(d => [1, -1].map(k => ({ g: tor, c: 0xb85068, p: [0, 0, k * d], s: .33 - d / q.len * .1 }))))), h = new T.Group(), a = new T.Group(); h.add(new T.Mesh(hub, microMat2), new T.Mesh(puff(hub, .04), inkMat)); a.add(new T.Mesh(arm, microMat2), new T.Mesh(puff(arm, .035), inkMat)); a.position.y = .62; h.add(a); h.position.set(q.x, y, q.z); g.add(h); out.arms.push(a); }
   scene.add(g); return out;
 }
-root.Art = { handParts, microMat2, course, clear, shieldG, shieldM, TOX, TOXI, toxM, T, C, time, gel, bake, puff, microbe, MODELS, microMat, flashMat, slowMat, inkMat, buildLung, palOf, PAL, giant: () => giant(), get BOW() { return GP.BOW; }, get TIP() { return GP.TIP; }, armed, medic, rig, gun, bomb, bombKit, BCOL, bagG, sph, sphS, rbcG, tor, capsule, lathe, cyl, cylS, cone, rbox, INK };
+/* the granuloma's cells, and the waxy shell TB hides in */
+const cellM = gel({ vertexColors: false, color: 0xe79ab0, specular: 0x7a4a5a, rim: 0xffe3ea, rimK: .7, key: 'gc' }), nucM = gel({ vertexColors: false, color: 0x7a3f8c, rim: 0xd9b0ea, rimK: .5, key: 'gn' }), waxM = gel({ vertexColors: false, color: 0xf2d9a8, transparent: true, opacity: 0, depthWrite: false, shininess: 120, specular: 0xffffff, rim: 0xfff6dc, rimK: 1.1, key: 'wx' });
+root.Art = { cellM, nucM, waxM, handParts, microMat2, course, clear, shieldG, shieldM, TOX, TOXI, toxM, T, C, time, gel, bake, puff, microbe, MODELS, microMat, flashMat, slowMat, inkMat, buildLung, palOf, PAL, ripeVial, RCOL, tbMat, cords, giant: () => giant(), get BOW() { return GP.BOW; }, get TIP() { return GP.TIP; }, armed, medic, rig, gun, bomb, bombKit, BCOL, bagG, sph, sphS, rbcG, tor, capsule, lathe, cyl, cylS, cone, rbox, INK };
 })(self);

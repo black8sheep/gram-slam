@@ -60,7 +60,7 @@ const H = (f, ...a) => [f, ...a], TOWN = {
   14: { name: 'The Crossing', b: [H('stall', 0), H('stall', 1), H('stall', 0)], over: 'bunting' }, 15: { name: 'Concert Hall', b: [H('organ'), H('box')], over: 'strings' },
   0: { name: 'Cilia Terrace', b: [H('row', 0), H('row', 1), H('terrace'), H('row', 1)], over: 'boulevard' }, 1: { name: 'The Waterworks', b: [H('goblet', 0), H('goblet', 1), H('pump')], over: 'pipes' }, 2: { name: 'The Garden', b: [H('tree', 0), H('tree', 1), H('pavilion')], over: 'garland' },
   3: { name: 'Lantern Row', b: [H('shop', 0), H('shop', 1)], over: 'lanterns' }, 4: { name: 'The Ropewalk', b: [H('mast', 0), H('mast', 1)], over: 'bridge' }, 5: { name: 'The Glasshouse', b: [H('bubble', 0), H('bubble', 1)], over: 'glass' }, 6: { name: 'The Library', b: [H('stack', 0), H('shelf'), H('stack', 1)], over: 'banners' },
-  7: { name: 'Oxygen Docks', b: [H('dome', 0), H('crane'), H('dome', 0)] }, 8: { name: 'Oxygen Docks', b: [H('dome', 1), H('crane')] }, 9: { name: 'Oxygen Docks', b: [H('dome', 0), H('crane')] }, 10: { name: 'Oxygen Docks', b: [H('dome', 1), H('crane'), H('dome', 1)] }, 11: { name: "The Weavers", b: [H('loom', 0), H('loom', 1)] }
+  7: { name: 'Oxygen Docks', b: [H('dome', 0), H('crane'), H('dome', 0)] }, 8: { name: 'Oxygen Docks', b: [H('dome', 1), H('crane')] }, 9: { name: 'Oxygen Docks', b: [H('dome', 0), H('crane')] }, 10: { name: 'Oxygen Docks', b: [H('dome', 1), H('crane'), H('dome', 1)] }, 11: { name: 'The Confluence', b: [H('shop', 0), H('bubble', 1), H('shop', 1)], over: 'lanterns' }
 };
 for (const i in TOWN) S.REG[i].town = TOWN[i].name;
 
