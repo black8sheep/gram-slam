@@ -1,6 +1,8 @@
-// Gram Slam: static files are served straight from the assets. Two things reach this script:
+// Gram Slam: static files are served straight from the assets. These reach this script:
 //   /?r=CODE      the game's own page, with link preview tags for that result
 //   /r/CODE.png   the result card for that code
+//   /api/run        one death or finish, added to that day's totals
+//   /api/runs/DATE  that day's totals: { d: deaths, f: finishes, n: players, one: [deaths, finishes] in One Shot, s: { stage: deaths } }
 // A code holds only the floors lit, the result and the percentage, so nothing is uploaded or stored.
 // Full Code   f<windows lit on each floor>-<s stage | g growth>-<percent>     f863000000-s3-14
 // One Shot    o<floors>-<stage reached | w ending>                            o9-4, o9-w5
@@ -35,8 +37,35 @@ export async function card(env, origin, code) {
 }
 const set = v => ({ element(e) { e.setAttribute('content', v); } });
 
+// One Durable Object per day (New York time). It keeps totals for good, and for a few days the random number of each browser it has seen,
+// so a player counts once in n and nobody can add more than a day's worth of runs.
+const CORS = { 'content-type': 'application/json', 'cache-control': 'no-store' }, J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const NONE = () => ({ d: 0, f: 0, n: 0, one: [0, 0], s: {} }), CAP = { death: 150, finish: 12 };
+export class Runs {
+  constructor(ctx) { this.ctx = ctx; }
+  async fetch(req) {
+    const st = this.ctx.storage; if (req.method !== 'POST') return J((await st.get('t')) || NONE());
+    const b = await req.json(), key = 'p:' + b.id, p = (await st.get(key)) || { death: 0, finish: 0 }, t = (await st.get('t')) || NONE();
+    if (p[b.k] >= CAP[b.k]) return J({ ok: 0 });
+    if (!p.death && !p.finish) { if (!t.n) await st.setAlarm(Date.now() + 4 * 864e5); t.n++; } p[b.k]++;
+    if (b.k === 'death') { t.d++; t.s[b.s] = (t.s[b.s] || 0) + 1; if (b.o) t.one[0]++; } else { t.f++; if (b.o) t.one[1]++; }
+    await st.put({ t, [key]: p }); return J({ ok: 1 });
+  }
+  async alarm() { const l = await this.ctx.storage.list({ prefix: 'p:', limit: 1000 }); for (let k = [...l.keys()]; k.length; k = k.slice(128)) await this.ctx.storage.delete(k.slice(0, 128)); if (l.size === 1000) await this.ctx.storage.setAlarm(Date.now() + 1000); }
+}
+async function runs(req, env, url) {
+  const g = /^\/api\/runs\/(\d{4}-\d\d-\d\d)$/.exec(url.pathname), day = d => env.RUNS.get(env.RUNS.idFromName(d));
+  if (g) return req.method === 'GET' && g[1] >= '2026-12-26' && g[1] <= today() ? day(g[1]).fetch('https://runs/') : J({ error: 'no such day' }, 404);
+  if (req.method !== 'POST' || (req.headers.get('origin') || '') !== url.origin) return J({ error: 'no' }, 403);
+  let b; try { b = JSON.parse((await req.text()).slice(0, 300)); } catch { return J({ error: 'bad body' }, 400); }
+  if (!b || !/^[0-9a-f]{12}$/.test(b.id) || !['death', 'finish'].includes(b.k) || !(Number.isInteger(b.s) && b.s >= 1 && b.s <= 8)) return J({ error: 'bad run' }, 400);
+  return day(today()).fetch('https://runs/', { method: 'POST', body: JSON.stringify({ id: b.id, k: b.k, s: b.s, o: b.o ? 1 : 0 }) });
+}
+
 export default {
   async fetch(req, env) {
+    { const u = new URL(req.url); if (u.pathname === '/api/run' || u.pathname.startsWith('/api/runs/')) return runs(req, env, u); }
     const url = new URL(req.url), m = /^\/r\/([a-z0-9-]{4,24})\.png$/.exec(url.pathname);
     if (m) { const c = await card(env, url.origin, m[1]); return c ? new Response(new Blob(c.png), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=604800' } }) : new Response('Not found', { status: 404 }); }
     const page = await env.ASSETS.fetch(req), code = url.searchParams.get('r') || ''; if (!code || page.status !== 200 || !/html/.test(page.headers.get('Content-Type') || '')) return page;

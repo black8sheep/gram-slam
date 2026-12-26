@@ -10,14 +10,14 @@ const Account = (() => {
   const tok = () => get('tok', ''), on = () => !!(tok() && get('acct'));
 
   /* what goes to the account: the run in progress, the cheat sheet, the answered questions, the best results */
-  const mine = () => { const me = get('me', {}); return { runs: Object.fromEntries(SLOTS.map(k => [k, get(k)])), met: me.met || [], log: me.log || [], map: me.map || [], one: get('best'), full: get('best-culture'), tut: get('opt', {}).tut === false }; };
+  const mine = () => { const me = get('me', {}); return { runs: Object.fromEntries(SLOTS.map(k => [k, get(k)])), met: me.met || [], log: me.log || [], map: me.map || [], one: get('best'), full: get('best-culture'), tut: get('opt', {}).tut === false, ...(me.self == null ? {} : { self: me.self }) }; };
   const better = (a, b, f) => !a ? b : !b ? a : f(b, a) ? b : a;
   /* everything but the run itself simply adds up, so neither device loses anything */
   function blend(c) {
     const m = mine(), met = [...new Set([...(c.met || []), ...m.met])].filter(k => typeof k === 'string').slice(0, 60), log = [...(c.log || []).filter(r => r && !m.log.some(q => q.q === r.q)), ...m.log].slice(-200);
     const one = better(m.one, c.one, (x, y) => x.rung > y.rung || x.rung === y.rung && x.at > y.at), full = better(m.full, c.full, (x, y) => x.score > y.score);
-    H.me.met = met; H.me.log = log; H.me.map = [...new Set([...(c.map || []), ...m.map])].filter(k => typeof k === 'string').slice(0, 9); set('me', H.me); if (one) set('best', one); if (full) set('best-culture', full); if (c.tut && H.opt.tut) { H.opt.tut = false; set('opt', H.opt); H.ui(); }
-    const n = mine(); return !(same(n.met, c.met) && same(n.map, c.map || []) && same(n.log, c.log) && same(n.one, c.one || null) && same(n.full, c.full || null) && n.tut === !!c.tut);
+    H.me.met = met; H.me.log = log; H.me.map = [...new Set([...(c.map || []), ...m.map])].filter(k => typeof k === 'string').slice(0, 9); if (m.self == null && c.self != null) H.me.self = c.self; set('me', H.me); if (one) set('best', one); if (full) set('best-culture', full); if (c.tut && H.opt.tut) { H.opt.tut = false; set('opt', H.opt); H.ui(); }
+    const n = mine(); return !(same(n.met, c.met) && same(n.map, c.map || []) && same(n.log, c.log) && same(n.one, c.one || null) && same(n.full, c.full || null) && n.tut === !!c.tut && (n.self ?? null) === (c.self ?? null));
   }
   async function api(path, o = {}) {
     const h = { 'content-type': 'application/json' }, t = tok(); if (t) h.authorization = 'Bearer ' + t;
