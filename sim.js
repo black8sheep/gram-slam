@@ -240,7 +240,7 @@ class Sim {
     this.rnd = rng(this.o.seed); this.ev = []; this.id = 1; this.t = 0; this.ws = 1; this.ps = 1;
     this.en = []; this.shots = []; this.foe = []; this.pud = []; this.orbs = []; this.rings = [];
     this.stats = { time: 0, fired: 0, hit: 0, blocked: 0, crit: 0, dodge: 0, kills: 0, right: 0, downs: 0, earned: 0, hurt: 0 };
-    this.p = { x: 0, y: 0, z: -312, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: 0, hp: 100, max: 100, sh: 0, shMax: 0, gun: 0, drug: 0, cd: 0, rel: 0, spin: 0, ammo: DRUGS.map(g => g.start), mag: GUNS.map(g => g.mag), focus: 60, dash: 0, dashCd: 0, dx: 0, dz: 0, inv: 1, ground: true, air: 0 };
+    this.p = { x: 0, y: 0, z: -312, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: 0, hp: 100, max: 100, sh: 0, shMax: 0, gun: 0, drug: 0, cd: 0, rel: 0, spin: 0, ammo: DRUGS.map(g => g.start), mag: GUNS.map(g => g.mag), focus: 100, fcd: 0, fcm: 1, dash: 0, dashCd: 0, dx: 0, dz: 0, inv: 1, ground: true, air: 0 };
     this.p.y = height(0, -312); this.atp = 0; this.up = {}; this.own = [true, false, false, false, false]; this.noz = 'std'; this.ownNoz = { std: true }; this.slow = 0; this.style = 0; this.lastDrug = -1; this.roam = 9; this.swarm = 5; this.sip = {}; this.thrown = 0; this.bombs = []; Object.assign(this.p, { bomb: -1, bt: 0, bw: 0, bcd: 0 }); this.over = null; this.boss = null; this.home = { x: 0, z: -312 }; this.kept = []; this.seen = {}; this.used = []; this.healing = false; this.volley = 0; this.grace = 6; this.gap = 0; this.lock = {}; this.ask = -1; this.askOff = -1; this.charts = []; this.kz = save && save.kz ? save.kz.slice() : save && save.done ? REG.map(() => 99) : REG.map(() => 0); this.sealT = 0; this.abuse = 0; this.harmT = 0; this.told = []; /* drugs he has been warned about this run */ this.pt = this.o.pt || ['none', 'pcn', 'qt'][Math.floor(rng(this.o.seed + 77)() * 3)]; (save && save.load || [0, 0, 0]).forEach((k, i) => setLoad(i, k));
     this.col = COLS.map(c => ({ ...c, y: height(c.x, c.z), left: c.max, cd: 0, out: 0, n: 0 }));
     this.one = !!(save && save.one); if (save) { this.atp = save.atp; this.p.ammo = save.ammo.slice(); this.up = { ...save.up }; this.own = save.own.slice(); this.noz = save.noz; this.ownNoz = { ...save.ownNoz }; this.p.gun = save.gun; this.home = { ...save.home }; if (!save.m) { const [x, z] = warp(this.home.x, this.home.z); this.home.x = x; this.home.z = z; } this.seen = { ...save.seen }; this.told = (save.told || []).slice(); this.used = (save.used || []).slice(); this.kept = (save.kept || SHOPS.map((q, i) => i).filter(i => this.used.includes(i) || this.home.shop && hyp(SHOPS[i].x - this.home.x, SHOPS[i].z - this.home.z) < 1)).slice(); this.pt = save.pt || this.pt; this.charts = (save.charts || []).slice(); this.col.forEach(c => { if (save.done.includes(c.id)) c.left = 0; else if (save.lf && save.lf[c.id] > 0) c.left = Math.min(c.max, save.lf[c.id]); }); Object.assign(this.stats, save.stats); this.p.max = 100 + (this.up.suit ? 30 : 0); this.p.hp = this.p.max; this.sip = { ...save.sip }; (save.bag || []).forEach((n, i) => { this.atp += n * BOMBS[i].cost; }); /* bags bought under the old rules are refunded */ this.p.shMax = SHIELD[this.up.shield || 0]; this.p.sh = Math.min(this.p.shMax, save.sh || 0); this.toHome(); }
@@ -337,7 +337,7 @@ class Sim {
     if (!m) { this.stats.blocked += part; this.addStyle(-.8 * part); if (!KINDS[e.kind].virus) e.mad = 1.6; this.emit('block', { kind: e.kind, x, y, z, drug: s.drug, res: !!e.res }); return; }
     const n = s.dmg * part * m * (crit ? g.crit : 1); e.hp -= n; e.flash = .1; if (DRUGS[s.drug].slow && m >= .4) e.slow = DRUGS[s.drug].slow;
     if (!e.boss) { const l = hyp(s.vx, s.vz) || 1, k = Math.min(5, n * .09); e.vx += s.vx / l * k; e.vz += s.vz / l * k; }
-    if (crit) { this.stats.crit++; this.p.focus = Math.min(100, this.p.focus + Math.min(7, n * .14)); }
+    if (crit) { this.stats.crit++; if (this.p.fcd > 0) this.p.fcd = Math.max(.01, this.p.fcd - .4); else this.p.focus = Math.min(100, this.p.focus + Math.min(7, n * .14)); }
     this.addStyle((crit ? 3 : 1) * Math.min(2, n / 12)); this.emit('hit', { x, y, z, n, crit, weak: m < .5, drug: s.drug, id: e.id });
     if (e.hp <= 0) this.kill(e, s.drug, crit);
   }
@@ -380,7 +380,11 @@ class Sim {
   step(rdt, inp) {
     if (this.over === 'done') return; if (this.fallen) inp = { mx: 0, mz: 0, yaw: this.p.yaw, pitch: this.p.pitch }; const p = this.p; this.stats.time += rdt; this.t += rdt;
     /* slow motion: a perfect dodge gives it free, holding focus spends the meter */
-    const focusing = !!inp.focus && p.focus > 0 && !this.over; if (focusing) p.focus = Math.max(0, p.focus - 26 * rdt); else p.focus = Math.min(100, p.focus + 3 * rdt);
+    /* holding it lasts about four seconds. Letting go or running dry starts a cooldown of 3 to 8 seconds, longer the more was used, and then it is full again */
+    const ask = !!inp.focus && !this.over; if (!ask) this.fHeld = false; const focusing = ask && !this.fHeld && !(p.fcd > 0) && p.focus > 0;
+    if (focusing) { const u = 26 * rdt; p.focus = Math.max(0, p.focus - u); this.fUsed = (this.fUsed || 0) + u; }
+    else { if (this.fOn) { p.fcd = p.fcm = 3 + 5 * Math.min(1, this.fUsed / 100); this.fUsed = 0; this.fHeld = ask; } else if (p.fcd > 0) { if (ask && !this.fHeld) { this.fHeld = true; this.emit('cool', { t: Math.ceil(p.fcd) }); } p.fcd -= rdt; if (p.fcd <= 0) { p.fcd = 0; p.focus = 100; this.emit('focusReady', {}); } } else p.focus = 100; }
+    this.fOn = focusing;
     if (this.slow > 0) this.slow -= rdt; const slow = this.slow > 0 || focusing; this.focusing = slow;
     const k = 1 - Math.exp(-rdt * 14); this.ws += ((slow ? .22 : 1) - this.ws) * k; this.ps += ((slow ? .6 : 1) - this.ps) * k;
     const wd = rdt * this.ws, pd = rdt * this.ps;
@@ -524,7 +528,7 @@ class Sim {
   fire(dt, inp) {
     const p = this.p, g = GUNS[p.gun]; p.cd -= dt; const tg = this.aimAt(.02 + this.o.assist * .5, false); this.target = tg && tg.a < .012 ? tg : null;
     if (p.rel > 0) { p.rel -= dt; p.spin = Math.max(0, p.spin - dt * 2); if (p.rel <= 0) { p.mag[p.gun] = g.mag; this.emit('ready', {}); } return; }
-    let want = inp.fire; if (!want && this.o.autofire) want = !!tg && tg.l < Math.min(g.range, 34) && !KINDS[tg.e.kind].virus && tg.e.t0 > 1.2; /* fires at any microbe you point at, right drug or not */
+    let want = inp.fire; if (!want && this.o.autofire) { const on = tg || this.aimAt(.02 + this.o.assist * .5); /* the glowing spot counts too, even where it sticks out past the body */ want = !!on && on.l < Math.min(g.range, 34) && !KINDS[on.e.kind].virus && on.e.t0 > 1.2; } /* fires at any microbe you point at, right drug or not */
     if (this.over) want = false; p.spin = clamp(p.spin + (want ? dt : -dt * 1.6), 0, 1); if (!want || p.cd > 0) return;
     if (!this.refill(p.drug)) { p.cd = .4; if (inp.fire) this.emit('empty', { drug: p.drug }); return; }
     if (p.mag[p.gun] <= 0) { this.reload(); return; } if (g.spin && p.spin < g.spin) return;
@@ -678,7 +682,7 @@ class Bot {
     this.shopT = (this.shopT || 0) + dt; if (this.shopT > .6) { this.shopT = 0; const can = id => !s.canBuy(SHOP.find(q => q.id === id)); const low = p.hp < p.max * .5; const pick = [low && 'gcsf', low && 'ifn', low && 'il2', 'gun1', 'iga', 'gun2', 'gun3', 'igg', 'gun4', 'suit', 'ivig', 'load'].find(id => id && can(id)); if (pick) s.buy(pick); }
     inp.jump = s.swim || OB.ridges.some(q => { const d = (p.x - q.x) * q.ux + (p.z - q.z) * q.uz; return Math.abs(d) < 3.4 && Math.abs(d) > 1.2 && hyp(p.x - q.x, p.z - q.z) < q.w + 2; }) || OB.spins.some(q => { const dx = p.x - q.x, dz = p.z - q.z; if (hyp(dx, dz) > q.len + 1) return false; const c = Math.cos(q.a), n = Math.sin(q.a); return Math.abs(dx * c - dz * n) < 2.6; }) || dipAt(p.x + p.vx * .15, p.z + p.vz * .15) > .8 && p.ground;
     let best = null, bd = 1e9; for (const e of s.en) { if (e.st === 'rise' || KINDS[e.kind].virus && bd < 1e9) continue; let d = hyp(e.x - p.x, e.z - p.z) * (e.boss ? 1.5 : 1) + (KINDS[e.kind].virus ? 100 : 0); if (d < bd) { bd = d; best = e; } }
-    const go = s.goal(), poor = s.gateOpen() ? !s.has(2) : !s.has(0) && !s.has(1); if (!s.nearShop && (p.hp < p.max * (.25 + .3 * this.k) || poor)) this.toShop = true; if (s.nearShop && (p.hp >= p.max * .94 || s.healing)) this.toShop = false; const fresh = SHOPS.filter((q, i) => !s.used.includes(i)); if (!fresh.length && !poor) this.toShop = false;
+    const go = s.boss || s.goal(), poor = s.gateOpen() ? !s.has(2) : !s.has(0) && !s.has(1); if (!s.nearShop && (p.hp < p.max * (.25 + .3 * this.k) || poor)) this.toShop = true; if (s.nearShop && (p.hp >= p.max * .94 || s.healing)) this.toShop = false; const fresh = SHOPS.filter((q, i) => !s.used.includes(i)); if (!fresh.length && !poor) this.toShop = false;
     let g0 = go || p; if (this.toShop) { let b = 1e9; const set = fresh.length ? fresh : SHOPS; if (!set.includes(this.to)) { this.to = null; for (const q of set) { const d = route(p, q).d; if (d < b) { b = d; this.to = q; } } } const q = this.to; g0 = hyp(p.x - q.x, p.z - q.z) < 9 ? { x: q.px, z: q.pz } : q; } else this.to = null;
     const rt = route(p, g0), tx = rt.x, tz = rt.z;
     let wx, wz, aimY, aimP;

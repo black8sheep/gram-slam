@@ -149,7 +149,7 @@ function build(A) {
     if (!G || G.W !== W || G.hh !== hh) { G = { W, hh }; cv.width = W * dp; cv.height = hh * dp; cv.style.width = W + 'px'; cv.style.height = hh + 'px'; } cv.style.transform = `translate3d(0,${top}px,0)`;
     const q = cv.getContext('2d'); q.setTransform(dp, 0, 0, dp, 0, -top * dp); q.clearRect(0, top, W, hh); q.lineWidth = Math.max(1.7, 5 * kx); q.lineJoin = 'round'; const v = SPAN / beat, sp = 4 * beat, run = (a, b) => { q.beginPath(); for (let x = a; x <= b; x += Math.min(1, .7 / kx)) q.lineTo(x0 + x * kx, y0 - ecg(x / SPAN) * 66 * ky); q.stroke(); }, pen = t % sp * v; q.strokeStyle = '#86e0d2';
     if (t < DARK0 - .4) { if (t > sp) run(Math.min(380, pen + 51), 380); run(0, Math.min(380, pen)); return; }
-    /* once it is dark the line simply keeps going past the monitor, same size and same pace, for two more beats */
+    /* once it is dark the line simply keeps going past the monitor, same size and same pace, for four more beats */
     run(0, (t - sp * Math.floor((DARK0 - .4) / sp)) * v);
   }
   /* nothing in the room moves but the staff member and the screens, so everything else is joined into a few pieces and drawn in one go */
