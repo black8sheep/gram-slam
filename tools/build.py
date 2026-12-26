@@ -13,13 +13,13 @@ head = f'''<meta name="description" content="{D}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Gram Slam">
 <meta property="og:description" content="{D}">
-''' + (f'<meta property="og:url" content="{site}/">\n<meta property="og:image" content="{site}/icons/share-card.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<link rel="canonical" href="{site}/">\n' if site else '') + f'''<meta name="twitter:card" content="summary_large_image">
+''' + (f'<meta property="og:url" content="{site}/">\n<meta property="og:image" content="{site}/icons/share-card.jpg?v=2">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<link rel="canonical" href="{site}/">\n' if site else '') + f'''<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d1526">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gram Slam">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="icons/icon-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png?v=2" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/pixelify-sans-600.woff2" as="font" type="font/woff2" crossorigin>
 <style>{fonts}</style>'''
