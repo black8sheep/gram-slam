@@ -1,4 +1,4 @@
-# Culture Shock
+# Gram Slam
 
 A first-person action game about matching the right antibiotic to each microbe, by blacksheep. Static site, no server code.
 

@@ -1,4 +1,4 @@
-/* Culture Shock: every medical fact the game uses lives in this file. */
+/* Gram Slam: every medical fact the game uses lives in this file. */
 (function (root) {
 'use strict';
 /* three vials. Each holds one drug at a time; refills belong to the vial, never to a drug */
