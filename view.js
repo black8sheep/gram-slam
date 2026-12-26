@@ -722,7 +722,7 @@ function events() {
     case 'wall': tone(130, .8, .26, 'triangle', 196); hiss(.4, .16, 300, .8, 700); break;
     case 'dive': hiss(.5, .4, 700, .7, 160); tone(150, .5, .24, 'sine', 50); burst(e.x, e.y + .6, e.z, [0xf3d48a, 0xfff0c8], 30, 9, .24); break;
     case 'erupt': hiss(.4, .55, 900, .7, 240); tone(70, .6, .5, 'sine', 34); burst(e.x, e.y + 1, e.z, [0xf3d48a, 0xfff0c8, 0xc42a4a], 70, 15, .34); shock(e.x, e.y + .5, e.z, 6, 0xfff0c8); shake = Math.max(shake, .7); break;
-    case 'begin': toast('Primary TB. RIPE will not run out', 2.6); break;
+    case 'begin': break;
     case 'boss': tbSaid = {}; shw = null; break;
     case 'down': count('death', e.zone); if (sim.one) putSave(null); else store0(); if (mode === 'play') fall(e); else { look.yaw = p.yaw; look.pitch = 0; if (bot) bot.ang = p.yaw; } break; case 'win': count('finish', 12); toast('TB controlled', 3); lung.paint(); setTimeout(finish, 3200); break;
   } } catch (x) { oops(x); }
