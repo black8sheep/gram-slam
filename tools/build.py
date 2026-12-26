@@ -25,10 +25,19 @@ head = f'''<meta name="description" content="{D}">
 <style>{fonts}</style>'''
 h, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis[^>]*>', lambda m: head, h); assert n == 1
 h, n = re.subn(r'https://cdnjs[^"]*three\.min\.js', 'three.min.js', h); assert n == 1
-SIGNIN = False   # turn on once Google allows this address (Authorized JavaScript origins)
+SIGNIN = True   # turn on once Google allows this address (Authorized JavaScript origins)
 if not SIGNIN:
     h, n = re.subn(r'<button class="frame k" id="acctB">', '<button class="frame k" id="acctB" hidden style="display:none">', h); assert n == 1
     h, n = re.subn(r' unless you sign in\.</p><p><b>If you sign in with Google</b>.*?</p>', '.</p>', h, flags=re.S); assert n == 1
     h, n = re.subn(r'</style>(?!.*</style>)', '.two #play{flex:0 1 62%}</style>', h, flags=re.S); assert n == 1
     h, n = re.subn(r', but not an account\. The game', '. The game', h); assert n == 1
 (out / 'index.html').write_text(h)
+# the same terms as a page of their own, at /privacy and /terms, which Google asks for
+t = re.search(r'<section[^>]*id="terms"[^>]*><div class="card[^"]*">(.*?)</div></section>', h, re.S).group(1); t = re.sub(r'<button.*?</button>', '', t, flags=re.S)
+page = f'''<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terms and privacy | Gram Slam</title><meta name="theme-color" content="#0d1526"><link rel="icon" href="icons/favicon.svg?v=2" type="image/svg+xml">
+<style>{fonts}
+body{{margin:0;background:#0d1526;color:#d6deeb;font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}}main{{max-width:680px;margin:0 auto;padding:32px 20px 60px}}h1,h2,h3{{font-family:"Pixelify Sans",system-ui,sans-serif;font-weight:600;color:#f0c674;line-height:1.2}}a{{color:#f0c674}}b{{color:#fff}}</style></head>
+<body><main><p><a href="/">Play Gram Slam</a></p>{t}</main></body></html>
+'''
+for f in ('privacy', 'terms'): (out / f'{f}.html').write_text(page)
