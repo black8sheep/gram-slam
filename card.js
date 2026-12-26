@@ -26,7 +26,7 @@ function draw(o){const c=document.createElement('canvas');c.width=W;c.height=H;c
     const dx=901,lit=on(8);rr(dx-107,y+8,214,40,[0,0,8,8],'#d42b3a');text('EMERGENCY',y+39,F2(700,33),'#fff',194,null,dx);rr(dx-66,y+48,132,70,0,wall);for(const q of[-60,3]){x.fillStyle=lit?GOLD:pane;x.fillRect(dx+q,y+54,57,60)}x.fillStyle=lit?INK:slab;x.fillRect(dx-11,y+76,5,18);x.fillRect(dx+6,y+76,5,18)}tree(1048,22);ground()}
  }
  {x.fillStyle=INK;x.fillRect(0,dark?1012:1000,W,H)}const tc=dark?'#f0c674':INK;text('GRAM SLAM',126,F1(600,108),tc,W-140,dark?null:PAPER);
- text(o.full?'Full Code final culture':'One Shot result',1066,F2(700,44),GOLD,800);text(o.name,1160,F1(600,100),o.full?'#fff':K.name,W-110);text(o.reach,1230,F2(700,44),'#fff',W-120);text(o.foot,1290,F2(700,38),K.soft,W-120);return c}
+ /* two lines only: the result, and which game it was */ text(o.name,1168,F1(600,116),o.full?'#fff':K.name,W-120);text(o.sub,1250,F2(700,46),GOLD,W-140);return c}
 
 root.Card = { draw };
 })(self);
