@@ -1,0 +1,28 @@
+"""Copies the game into this folder and gives the page its public head.
+   python3 tools/build.py GAME_FOLDER [https://domain]   (the domain is added once it is bought)"""
+import re, shutil, sys, pathlib
+src, out = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).resolve().parent.parent
+site = sys.argv[2].rstrip('/') if len(sys.argv) > 2 else ''
+for f in ('med', 'sim', 'art', 'city', 'card', 'view'): shutil.copy(src / f'{f}.js', out / f'{f}.js')
+h = (src / 'index.html').read_text()
+h = re.sub(r'<meta name="claude:search"[^>]*>\n?', '', h)
+face = lambda fam, w, f: f'@font-face{{font-family:"{fam}";font-weight:{w};font-display:swap;src:url(fonts/{f}.woff2) format("woff2")}}'
+fonts = '\n'.join([face('Pixelify Sans', w, f'pixelify-sans-{w}') for w in (400, 500, 600)] + [face('Atkinson Hyperlegible', w, f'atkinson-{w}') for w in (400, 700)])
+D = 'A first-person game about antibiotics. Work your way down the airway and match the right drug to each microbe.'
+head = f'''<meta name="description" content="{D}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Culture Shock">
+<meta property="og:description" content="{D}">
+''' + (f'<meta property="og:url" content="{site}/">\n<meta property="og:image" content="{site}/icons/share-card.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<link rel="canonical" href="{site}/">\n' if site else '') + f'''<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d1526">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Culture Shock">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/pixelify-sans-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>{fonts}</style>'''
+h, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis[^>]*>', lambda m: head, h); assert n == 1
+h, n = re.subn(r'https://cdnjs[^"]*three\.min\.js', 'three.min.js', h); assert n == 1
+(out / 'index.html').write_text(h)

@@ -1,0 +1,8 @@
+# hidden from search engines until the game has its own domain: delete this block then
+/*
+  X-Robots-Tag: noindex
+# fonts never change under the same name; pictures rarely do
+/fonts/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+/icons/*
+  Cache-Control: public, max-age=604800
