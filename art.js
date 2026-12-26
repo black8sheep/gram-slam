@@ -55,7 +55,7 @@ const puckG = lathe([[.001, 0], [.95, 0], [1, .12], [1, .7], [.93, .88], [.75, .
 
 
 /* ---------- microbes, facing +z, centred on their body ---------- */
-const MODELS = {};
+const MODELS = {}; let giant;
 function model(kind, parts, shell, ink = .055) { const g = bake(parts); MODELS[kind] = { g, ink: puff(bake(parts.filter(p => !p.noInk)), ink), shell }; }
 {
   const P1 = 0xf0218c, P2 = 0xff6fb8, V1 = 0x6a2fd0, V2 = 0xa06bff, A1 = 0xf2a516, A2 = 0xffd45e;
@@ -74,6 +74,14 @@ function model(kind, parts, shell, ink = .055) { const g = bake(parts); MODELS[k
   model('legio', [{ g: capsule(.34, 1.15, 20), c: 0x1f6f9c, c2: 0x7cc6e6, r: X }, { g: sph, c: 0x174f72, c2: 0x2f86b3, p: [-.62, 0, 0], s: [.26, .33, .33] }]);
   /* RSV: round envelope studded with F and G proteins */
   model('rsv', [{ g: sph, c: 0x6f7690, c2: 0xb9c1da, s: .6 }, ...dirs(46, (d, i) => [{ g: cylS, c: 0x8f97b4, p: d.clone().multiplyScalar(.7).toArray(), s: [.028, .26, .028], r: turn(d) }, { g: sphS, c: i % 3 ? 0xff8a3c : 0x5fd0e6, p: d.clone().multiplyScalar(.84).toArray(), s: i % 3 ? [.075, .075, .075] : [.1, .1, .1] }]).flat()]);
+  /* the start page's own: a straight-sided gram-positive rod with a coat of fine fimbriae that ripple along it like grass in a current. Rings of equal height hold equal area on a rod with round ends, so they come out evenly spread */
+  giant = () => { const q = .39, hc = .98, L = hc + q, n = 260, pts = [], P = [], hair = new T.CylinderGeometry(.5, 1, 1, 4, 4, true), tip = new T.IcosahedronGeometry(1, 0); for (let i = 0; i <= 64; i++) { const x = -L * Math.cos(i / 64 * Math.PI), k = Math.max(0, Math.abs(x) - hc); pts.push([Math.max(.001, Math.sqrt(Math.max(0, q * q - k * k))), x]); }
+    for (let i = 0; i < n; i++) { const x = L * (1 - (i + .5) / n * 2), a = i * 2.39996, k = Math.max(0, Math.abs(x) - hc), r = Math.sqrt(q * q - k * k), p = new T.Vector3(x, Math.cos(a) * r, Math.sin(a) * r), d = p.clone().sub(new T.Vector3(Math.max(-hc, Math.min(hc, x)), 0, 0)).normalize(), h = .13 + (i * 7 % 5) * .014; P.push({ g: hair, c: 0x8a5cf5, c2: 0xb797ff, p: p.clone().addScaledVector(d, h / 2).toArray(), s: [.0105, h, .0105], r: turn(d) }, { g: tip, c: i % 4 ? 0xa87bff : 0xff5fb0, c2: i % 4 ? 0xcbb0ff : 0xff9ccf, p: p.clone().addScaledVector(d, h).toArray(), s: .02 }); }
+    const skin = bake([{ g: lathe(pts, 48), c: 0x4a27a8, c2: 0xa583ff, r: X }]), coat = bake(P), A0 = coat.attributes.position, up = new Float32Array(A0.count); for (let i = 0; i < up.length; i++) { const x = A0.getX(i), c = Math.max(-hc, Math.min(hc, x)); up[i] = Math.max(0, Math.hypot(x - c, A0.getY(i), A0.getZ(i)) - q) / .17; } coat.setAttribute('aUp', new T.BufferAttribute(up, 1));
+    const mat = gel({ rim: 0xffffff, rimK: .3, key: 'coat' }), was = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { was(s, r); s.vertexShader = 'attribute float aUp;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float up=aUp*aUp*(1.6-.6*aUp), w=position.x*4.2+uT*2.4, v=position.y*5.+position.z*3.7; vec3 rd=normalize(vec3(0.,position.y,position.z)+vec3(0.,1e-4,0.)); vec3 rt=cross(vec3(1.,0.,0.),rd);
+        transformed+=up*(vec3(1.,0.,0.)*(sin(w)*.075+sin(w*2.3+v)*.022)+rt*(cos(w*.8+v*.5)*.05+sin(uT*3.1+v*1.7)*.018)-rd*(.5+.5*sin(w))*.02); }`); }; mat.customProgramCacheKey = () => 'coat-ripple';
+    const g = new T.Group(), body = new T.Group(); g.add(body); body.add(new T.Mesh(skin, gel({ rim: 0xffffff, rimK: .5, wob: .009, key: 'giant' })), new T.Mesh(puff(skin, .004), inkMat), new T.Mesh(coat, mat)); g.userData = { body, tail: gel({ rim: 0xffffff, rimK: .1, shininess: 14, specular: 0x222233, key: 'tail' }) }; return g; };
   /* Pneumococcus: two lancet-shaped cocci, flat sides together, in a clear capsule */
   const lancet = lathe([[.001, -.02], [.42, .0], [.58, .16], [.62, .38], [.54, .66], [.36, .94], [.16, 1.16], [.001, 1.26]], 24);
   model('pneumo', [{ g: lancet, c: V1, c2: V2, p: [.04, 0, 0], r: [0, 0, -Math.PI / 2] }, { g: lancet, c: V1, c2: V2, p: [-.04, 0, 0], r: [0, 0, Math.PI / 2] }], { g: sph, s: [1.62, .98, .98], c: 0xd4bcff, o: .26 }, .055);
@@ -344,6 +352,13 @@ function rig() {
   const hold = on => { w.visible = on; arms[0].userData.hands[0].visible = !on; arms[0].userData.hands[1].visible = on; }; hold(false);
   return { root, hips, torso, head, legs, arms, gun: w, hold };
 }
+/* a right arm bent at the elbow, carrying gun i with its muzzle up. twist turns the gun about the forearm */
+function armed(i, elbow, wrist, twist, k) {
+  const g = new T.Group(), sh = [-.33, .68, 0], mk = parts => { const b = bake(parts), o = new T.Group(); o.add(new T.Mesh(b, microMat2), new T.Mesh(puff(b, .011), inkMat)); return o; }; g.add(mk([bone2(sh, elbow, .165, .15, HAZ, HAZ2), bone2(elbow, wrist, .15, .13, HAZ, HAZ2)]));
+  const E = new T.Vector3(...elbow), Wr = new T.Vector3(...wrist), F = new T.Group(); F.position.copy(Wr); F.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), Wr.clone().sub(E).normalize()).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), twist)); g.add(F);
+  F.add(mk([bone2([0, .03, 0], [0, -.03, 0], .13, .125, TAPE, 0xe4e9ef)])); const h = mk(handParts(-1, 1)); h.position.set(0, -.055, .008); h.rotation.x = -.1; F.add(h);
+  const w = gun(i).group; w.children.forEach(m => { if (m.userData.hand) m.visible = false; }); w.scale.setScalar(k); w.rotation.set(-Math.PI / 2, 0, Math.PI); w.position.set(.13, -.24 - .05 * k, .22 + .1 * (k - 1)); F.add(w); return g;
+}
 const X90 = [Math.PI / 2, 0, 0];
 
 /* ---------- the bedside kit. Muzzle points to -z. ---------- */
@@ -427,5 +442,5 @@ function course(scene, bump) {
   for (const q of OB.spins) { const y = S.height(q.x, q.z), hub = bake([{ g: lathe([[1.25, -.4], [1.15, .2], [.85, .7], [.6, 1.1], [.3, 1.3], [.001, 1.34]], 20), c: 0xc2607a, c2: 0xf2a3b4 }, { g: tor, c: 0xf0c674, p: [0, .55, 0], s: [.95, .95, .6], r: X90 }]), arm = bake([1, -1].map(k => ({ g: lathe([[.001, 0], [.36, .02], [.34, q.len * .5], [.24, q.len * .86], [.12, q.len], [.001, q.len + .1]], 12), c: 0xe8909f, c2: 0xffd0d8, r: [k * Math.PI / 2, 0, 0] })).concat([2.2, 4.4, 6.6, 8.8].filter(d => d < q.len - .6).flatMap(d => [1, -1].map(k => ({ g: tor, c: 0xb85068, p: [0, 0, k * d], s: .33 - d / q.len * .1 }))))), h = new T.Group(), a = new T.Group(); h.add(new T.Mesh(hub, microMat2), new T.Mesh(puff(hub, .04), inkMat)); a.add(new T.Mesh(arm, microMat2), new T.Mesh(puff(arm, .035), inkMat)); a.position.y = .62; h.add(a); h.position.set(q.x, y, q.z); g.add(h); out.arms.push(a); }
   scene.add(g); return out;
 }
-root.Art = { handParts, microMat2, course, clear, shieldG, shieldM, TOX, TOXI, toxM, agG, agM, agInk, T, C, time, gel, bake, puff, microbe, MODELS, microMat, flashMat, slowMat, inkMat, buildLung, palOf, PAL, medic, rig, gun, bomb, bombKit, BCOL, bagG, sph, sphS, rbcG, tor, capsule, lathe, cyl, cylS, cone, rbox, INK };
+root.Art = { handParts, microMat2, course, clear, shieldG, shieldM, TOX, TOXI, toxM, agG, agM, agInk, T, C, time, gel, bake, puff, microbe, MODELS, microMat, flashMat, slowMat, inkMat, buildLung, palOf, PAL, giant: () => giant(), armed, medic, rig, gun, bomb, bombKit, BCOL, bagG, sph, sphS, rbcG, tor, capsule, lathe, cyl, cylS, cone, rbox, INK };
 })(self);
