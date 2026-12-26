@@ -171,6 +171,8 @@ const COLS = [
 /* one more along each long stretch, so a walk is never empty: airway, how far along, how far to the side */
 for (const [i, t, o, mix, max, out] of [[13, .62, -5, ['gas'], 4, 2], [11, .16, 5, ['hflu'], 4, 2], [0, .16, -4, ['mssa'], 5, 2], [1, .22, 4, ['pneumo', 'hflu'], 5, 3], [2, .24, 3, ['pneumo', 'hflu'], 5, 3], [3, .28, -2.5, ['myco'], 4, 2], [4, .2, 2.5, ['myco', 'legio'], 5, 3], [5, .3, 2.5, ['myco'], 4, 2], [6, .22, -2.5, ['myco', 'legio'], 5, 3]]) { const s = SEGS[i], L = hyp(s.b.x - s.a.x, s.b.z - s.a.z), x = s.a.x + (s.b.x - s.a.x) * t, z = s.a.z + (s.b.z - s.a.z) * t; COLS.push({ id: COLS.length, a: s.reg, x: x + (s.b.z - s.a.z) / L * o, z: z - (s.b.x - s.a.x) / L * o, mix, max, cap: out }); }
 const SHOPS = [[-7.5, -119.85], [41, -27], [-58.5, -36], [-3, 96], [-10.5, -236.05]].map(([x, z]) => { const [a, b] = warp(x, z); return { x: a, z: b }; }), MUCUS = [];
+/* every stage after the mouth has a node, and so does every arm of the lung. New ones go at the end: saved games count them by place in the list */
+for (const [x, z] of [[-7.6, -101.6], [51.8, 216.1], [-206, 304.6], [277, 342.7], [-31.8, 436.4], [7.8, 534]]) SHOPS.push({ x, z });
 /* dental arch, midline outward: incisors, canine, premolars, molars */
 const TEETH = []; for (const sd of [-1, 1]) { let a = 0; for (const [type, w, h] of [['incisor', 4.9, 6.6], ['incisor', 4.1, 6.2], ['canine', 4.5, 7.2], ['premolar', 4.3, 5.8], ['premolar', 4.3, 5.6], ['molar', 6.6, 5.2], ['molar', 6.3, 5]]) { const da = w / 24.2; TEETH.push({ type, w, h, q: 24.2, a: Math.PI + sd * (a + da / 2) }); a += da; } }
 const SOLIDS = [], VENTS = [];
