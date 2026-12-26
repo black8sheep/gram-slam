@@ -16,7 +16,7 @@ const KIT = [
 $('bFire').innerHTML = svg('<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" fill="currentColor"/>'); $('bDash').innerHTML = svg('<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/>'); $('bJump').innerHTML = svg('<path d="M12 20V5M5 11l7-7 7 7"/>'); $('bFocus').innerHTML = svg('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>');
 
 /* ---------- renderer ---------- */
-const R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); R.autoClear = false;
+let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (x) { /* some browsers have 3D graphics switched off: say so instead of staying blank */ $('lost').firstElementChild.textContent = 'This browser has 3D graphics turned off. Turn on graphics acceleration in its system settings, or open the game in another browser.'; $('lost').hidden = false; $('lostGo').onclick = () => location.reload(); document.body.classList.add('ready'); throw x; } R.autoClear = false;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(72, 1, .08, 190); scene.fog = new T.Fog(0xd58893, 14, 78); scene.background = A.C(0xd58893); cam.rotation.order = 'YXZ';
 const hemi = new T.HemisphereLight(0xfff7f6, 0x9c5866, .68), sun = new T.DirectionalLight(0xfff3e2, .3), lamp = new T.PointLight(0xfff1ea, .3, 40, 1.5), blast = new T.PointLight(0xffffff, 0, 24, 1.8); sun.position.set(.4, 1, .3); scene.add(hemi, sun, lamp, blast);
 const vs = new T.Scene(), vc = new T.PerspectiveCamera(50, 1, .02, 10); { const k = new T.DirectionalLight(0xfffaf4, .42); k.position.set(-.5, 1, .7); vs.add(new T.HemisphereLight(0xffffff, 0x6f66a8, .7), k); }
