@@ -102,7 +102,7 @@ function music() {
   if (quiet || !ac || !opt.sound || (mode !== 'play' && mode !== 'demo')) return; if (nextB < ac.currentTime) nextB = ac.currentTime + .05;
   while (nextB < ac.currentTime + .15) { const at = nextB - ac.currentTime, i = beat % 16, on = i % 4 === 0; if (on) { vit += (clamp(sim.p.hp / sim.p.max, 0, 1) - vit) * .5; uneven = vit < .3 ? .86 + Math.random() * .3 : 1; }
     const late = vit < .3, ill = vit < .7, bars = late ? LAST : ill ? WORSE : WELL, c = bars[Math.floor(beat / 16) % bars.length];
-    if (on) { blip(late ? vit < .15 ? 784 : 880 : 988, late ? .05 : ill ? .042 : .034, at); tone(c[0], late ? .16 : .36, late ? .08 : .13, 'triangle', c[0], at); if (!late) tone(58, .1, .1, 'sine', 40, at); const per = 60 / bpm(vit); hbQ.push(ac.currentTime + at); tone(62, .14, .3, 'sine', 36, at); hiss(.07, .12, 160, .8, 90, at); tone(52, .11, .2, 'sine', 32, at + per * .3); } /* the pulse behind the beep, weak once pressure falls; under it the heart itself, lub then dub, on the same beat */
+    if (on) { /* no monitor beep in play: the heart itself (lub, dub) keeps the beat now (Gene) */ tone(c[0], late ? .16 : .36, late ? .08 : .13, 'triangle', c[0], at); const per = 60 / bpm(vit); hbQ.push(ac.currentTime + at); tone(62, .14, .3, 'sine', 36, at); hiss(.07, .12, 160, .8, 90, at); tone(52, .11, .2, 'sine', 32, at + per * .3); } /* the heart itself, lub then dub, on each beat of the music */
     if (i % 2 === 0 && !(late && i % 4)) tone(c[1 + (i / 2) % 4], late ? .3 : .22, late ? .04 : .03, late ? 'triangle' : 'sine', undefined, at);
     nextB += 60 / bpm(vit) / 4 * uneven; beat++; } /* only his health changes the pace. Microbes nearby add nothing, so the monitor stays easy to read */
 }
