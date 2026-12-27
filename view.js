@@ -256,14 +256,14 @@ function drawCover(t) {
   c.drift.forEach(({ g, q: [d, o, y, w, p], k }, i) => { const u = t * p + i * 2.1, sx = Math.cos(u), b = g.userData; g.position.copy(c.at(d + S(u * .7) * 2.2, o + S(u) * w, y + S(u * 1.9 + i) * .5)); const hx = c.rt.x * sx, hz = c.rt.z * sx, dz = Math.cos(u * .7) * .35; /* nose along the way it is going */ g.rotation.y = Math.atan2(-(hz + c.f.z * dz), hx + c.f.x * dz); if (b.flag) { b.flag.rotation.x = -t * 11; b.body.rotation.x = t * 1.8; } else b.body.rotation.set(S(t * .8 + i) * .3, 0, S(t * .6 + i * 2) * .25); });
 }
 scene.add(stage);
-/* the start page itself: a Gram-stained slide under the microscope. A pale field, a few microbes in their stain colors drifting slowly, and the soft shadow of the eyepiece round the edge. ?cover=0 shows the airway picture underneath instead */
+/* the start page itself: a Gram-stained slide under the microscope. A pale field, a few microbes in their stain colors drifting slowly. ?cover=0 shows the airway picture underneath instead */
 const SLIDE = !/[?&]cover=0/.test(location.search), gram = {};
 function slideCover(t) {
-  if (!gram.S) { const S = gram.S = new T.Scene(), C = gram.C = new T.PerspectiveCamera(30, 1, .1, 200); PS = S; PC = C; S.background = new T.Color(0xf3ecf2); S.add(new T.HemisphereLight(0xffffff, 0xd9c6e6, .9)); const L = new T.DirectionalLight(0xffffff, .55); L.position.set(.4, 1, 1); S.add(L);
+  if (!gram.S) { const S = gram.S = new T.Scene(), C = gram.C = new T.PerspectiveCamera(30, 1, .1, 200); PS = S; PC = C; S.background = new T.Color(0xfbf9fb); S.add(new T.HemisphereLight(0xffffff, 0xd9c6e6, .9)); const L = new T.DirectionalLight(0xffffff, .55); L.position.set(.4, 1, 1); S.add(L);
     const r = gram.r = Game.rng(7), at = [['pneumo', -1.4, -3.4, 1.2, 0x9a72f0], ['kleb', -9.6, -4.2, 1.05, 0xf0609e], ['staph', 8.8, -3.6, 1.1, 0xf2b72c], ['pseudo', 4.6, -7.4, 1, 0x4fc3b0], ['viridans', -5.2, -8, 1, 0x6f8cf0], ['hflu', 12.6, -7.6, .9, 0xe8508a], ['legio', -12.8, -7.8, .9, 0x4aa8d8]];
     gram.bugs = at.map(([k, x, y, s, c], i) => { const g = A.microbe(k); S.add(g); return { g, x, y, s: s * 1.1, c, ph: i * 1.3, ry: r() * 6.3, rz: (r() - .5) * 1.6, dead: -1, born: -9 }; });
     gram.fx = []; gram.dot = new T.SphereGeometry(1, 8, 6); gram.ring = new T.RingGeometry(.82, 1, 40);
-    const v = gram.vg = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 75% 70% at 50% 58%,#0000 55%,#3b2350aa 85%,#1c1028ee 100%)'; cv.after(v); }
+  }
   const C = gram.C, r = gram.r; gram.t = t; C.aspect = W / H; C.position.set(0, -2.5, W < H ? 58 : 30); C.lookAt(0, -2.5, 0); C.updateProjectionMatrix();
   /* each one wanders its own loose loop across the field; one that was popped grows back somewhere new a moment later */
   for (const b of gram.bugs) { if (b.dead >= 0) { if (t - b.dead < 2.4) continue; b.dead = -1; b.born = t; b.x = (r() * 2 - 1) * 12; b.y = -8.5 + r() * 7.5; b.g.visible = true; }
@@ -1098,7 +1098,6 @@ function frame(dt) {
   else if (mode === 'dying') fallStep(dt);
   else if (mode === 'mcut') { if (window.MiniCut && MiniCut.step(dt)) return; } else if (mode === 'intro') introStep(dt);
   else if (mode === 'title') { A.time.value += dt; if (awayOn) away = Math.min(1, away + dt / .95); drawCover(A.time.value); if (SLIDE) slideCover(A.time.value); }
-  if (gram.vg) gram.vg.hidden = mode !== 'title';
   world(dt); paint();
 }
 let lone = 0;
