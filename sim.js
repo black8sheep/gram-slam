@@ -199,9 +199,9 @@ const BLOW = { mouth: .8, pharynx: 1.1, larynx: 1.6, trachea: 1.5, bronchus: 1.1
 function drift(x, z, onFloor) {
   const a = airway(x, z), B = BODY; let sac = 0; for (const c of SACC) sac = Math.max(sac, smooth(40, 28, hyp(x - c.x, z - c.z)));
   const k = a.kind === 'sac' || sac > .5 ? 'sac' : a.kind; let v = -B.flow * (BLOW[k] || 0);
-  if (k === 'larynx' || (k === 'trachea' && z < -20)) v *= 1 + 2.2 * Math.exp(-(((z - FOLD_Z) / 6) ** 2)) * (3.5 / Math.max(1.2, BODY.fw || 3.5)); /* the gap between the folds is narrow, so the air speeds up through it */
+  let jet = 0; if (k === 'larynx' || (k === 'trachea' && z < -20)) { const fw = BODY.fw || 3.5; jet = Math.exp(-(((z - FOLD_Z) / 6) ** 2)) * (fw < .9 ? 0 : 3.2 / fw); v *= fw < .9 && Math.abs(z - FOLD_Z) < 8 ? .15 : 1 + 2.4 * jet; } /* air speeds up through the narrow gap between the folds, and stops when they shut */
   v += B.gust * (GUST[k] || 0); if (B.hum && Math.abs(z - FOLD_Z) < 12 && z < FOLD_Z + 2) v += B.hum * 3.2 * smooth(12, 4, FOLD_Z - z);
-  if (onFloor) v = v * .3 + (CILIA[k] || 0);
+  if (onFloor) v = v * (.3 + .5 * Math.min(1, jet)) + (CILIA[k] || 0); /* the jet through the folds is strong enough to push him along the floor */
   return { x: a.ux * v, z: a.uz * v, kind: k };
 }
 function zone(x, z) {
@@ -243,7 +243,7 @@ const SOLIDS = [], VENTS = [], OLD_SAC = []; /* OLD_SAC: the cells the sacs used
   for (const s of SHOPS) SOLIDS.push({ type: 'mac', x: s.x, z: s.z, r: 2.6, h: 4.6, shop: s });
   const ok = (x, z, m) => !busy(x, z) && sdf(x, z) < -m && SHOPS.every(c => hyp(c.x - x, c.z - z) > m + 6.5 && hyp(c.px - x, c.pz - z) > m + 3) && SOLIDS.every(s => hyp(s.x - x, s.z - z) > s.r + m + .6) && VENTS.every(v => hyp(v.x - x, v.z - z) > m + 3) && COLS.every(c => hyp(c.x - x, c.z - z) > m + 3.4) && z > -228 && Math.abs(z - FOLD_Z) > 9 && Math.abs(x) + Math.abs(z - warp(0, -215)[1]) > 9;
   const put = (type, n, rad, h, i, R) => { const c = REG[i].at; for (let k = 0; k < n; k++) for (let j = 0; j < 50; j++) { const t = r() * TAU, q = Math.sqrt(r()) * R, x = c.x + Math.cos(t) * q, z = c.z + Math.sin(t) * q; if (ok(x, z, rad)) { SOLIDS.push({ type, x, z, r: rad * (.92 + r() * .16), h: h * (.8 + r() * .45), ph: r() * TAU }); break; } } };
-  for (const i of [7, 8, 9, 10]) { VENTS.push({ x: REG[i].at.x, z: REG[i].at.z, a: i }); const pus = REG[i].fluid === 'pus'; put(pus ? 'pmn' : 'macro', pus ? 4 : 2, pus ? 2.5 : 3.1, pus ? 4.6 : 3.8, i, 27); put('rbc', pus ? 4 : 8, 3.6, 3.2, i, 28); put('type2', 3, 2.4, 3, i, 28); }
+  for (const i of [7, 8, 9, 10]) { VENTS.push({ x: REG[i].at.x, z: REG[i].at.z, a: i }); /* the jump pads are gone (Gene: no point to them); the spots are still kept clear so the sac layouts stay as they are */ const pus = REG[i].fluid === 'pus'; put(pus ? 'pmn' : 'macro', pus ? 4 : 2, pus ? 2.5 : 3.1, pus ? 4.6 : 3.8, i, 27); put('rbc', pus ? 4 : 8, 3.6, 3.2, i, 28); put('type2', 3, 2.4, 3, i, 28); }
   { /* the hollow: heaps of cheese-like dead tissue, and giant cells made of fused macrophages with their nuclei in a horseshoe */ const R2 = rng(31), spot = (type, n, rad, h) => { for (let k = 0; k < n; k++) for (let j = 0; j < 80; j++) { const c = CAVE[Math.floor(R2() * CAVE.length)], t = R2() * TAU, q = Math.sqrt(R2()) * c.r, x = c.x + Math.cos(t) * q, z = c.z + Math.sin(t) * q; if (z > 524 && onSpine(x, z).d > rad * 1.15 + 7.6 && !(Math.abs(x + 3) < 46 && z < 576) && ok(x, z, rad)) { SOLIDS.push({ type, x, z, r: rad * (.9 + R2() * .25), h: h * (.8 + R2() * .45), ph: R2() * TAU }); break; } } }; spot('case', 15, 2.9, 3.4); spot('langhans', 6, 3.1, 4.2); }
   for (const s of SEGS) if (!s.pore && s.b !== N.pha) for (let t = .14; t < .84; t += 8.5 / hyp(s.b.x - s.a.x, s.b.z - s.a.z)) { const L = hyp(s.b.x - s.a.x, s.b.z - s.a.z), nx = (s.b.z - s.a.z) / L, nz = -(s.b.x - s.a.x) / L, w = mix(s.ra, s.rb, t) * (.5 + r() * .12), sd = r() < .5 ? 1 : -1, x = mix(s.a.x, s.b.x, t) + nx * w * sd, z = mix(s.a.z, s.b.z, t) + nz * w * sd; if (ok(x, z, 1.3)) SOLIDS.push({ type: r() < .5 ? 'goblet' : 'ciliated', x, z, r: 1.3 + r() * .3, h: 2.2 + r() * 1.2, ph: r() * TAU }); }
   for (let i = SOLIDS.length; i--;) if (SOLIDS[i].type === 'goblet' && SOLIDS[i].z > 546) SOLIDS.splice(i, 1); /* the mouth of the last pool stays open */
@@ -510,7 +510,7 @@ class Sim {
     this.sway(); this.body(wd);
     for (const q of OB.rafts) { const o = q.amp ? Math.sin(this.t * q.spd + q.ph) * q.amp : 0, x = q.x0 + q.nx * o, z = q.z0 + q.nz * o; q.dx = x - q.x; q.dz = z - q.z; q.x = x; q.z = z; }
     for (const q of OB.spins) q.a = this.t * q.v;
-    for (const [k, L] of [['pool', OB.pools], ['fold', OB.ridges], ['cilium', OB.spins], ['pad', VENTS]]) if (!this.seen[k] && !this.o.passive) for (const q of L) if (hyp(q.x - p.x, q.z - p.z) < (q.half || 0) + 13) { this.seen[k] = 1; this.emit('hazard', { what: k }); break; }
+    for (const [k, L] of [['pool', OB.pools], ['fold', OB.ridges], ['cilium', OB.spins]]) if (!this.seen[k] && !this.o.passive) for (const q of L) if (hyp(q.x - p.x, q.z - p.z) < (q.half || 0) + 13) { this.seen[k] = 1; this.emit('hazard', { what: k }); break; }
     this.movePlayer(pd, inp); if (!this.toss(pd, inp)) this.fire(pd, inp); this.moveShots(pd); this.moveBombs(pd); this.moveEnemies(wd); this.bodyPush(wd); this.moveFoe(wd); this.moveHaz(wd); this.director(wd);
     this.en = this.en.filter(e => !e.dead);
     for (const o of this.orbs) {
@@ -528,9 +528,9 @@ class Sim {
   /* the body keeps living around him. Always: breath, muscle tone and the heartbeat. Now and then, near him: the tongue shifts, he is swallowed at,
      the vocal folds hum shut, or the airway coughs. Each one is announced by a sound before it moves anything, and none of them hurts */
   body(dt) {
-    const B = BODY, p = this.p, t = this.t, D = this.bd || (this.bd = { tg: 5, sw: 8, hum: 5, cough: 14, ev: {}, seen: {} }), E = D.ev, live = !!this.bodyLive && !this.over && !(this.boss && this.boss.st === 'show');
+    const B = BODY, p = this.p, t = this.t, D = this.bd || (this.bd = { tg: 5, sw: 8, hum: 16, cough: 14, ev: {}, seen: {} }), E = D.ev, live = !!this.bodyLive && !this.over && !(this.boss && this.boss.st === 'show');
     B.t = t; B.flow = this.breath; B.vol = -Math.cos(t * TAU / 14); B.mus += dt * 1.1;
-    { const ph = t % .85; B.hb = Math.exp(-(((ph - .06) / .05) ** 2)) + .6 * Math.exp(-(((ph - .34) / .05) ** 2)); }
+    /* the heartbeat comes from the monitor in view.js (B.hb), in time with the music and faster as Immunity falls */
     const env = (u, a, b, c, d) => smooth(a, b, u) * smooth(d, c, u); /* rises a to b, holds, falls c to d */
     const z = p.z, k = REG[this.zone || 0].kind, start = (n, len) => { E[n] = { t0: t, len }; this.emit('body', { what: n, first: !D.seen[n] }); D.seen[n] = 1; };
     if (live) {
@@ -539,7 +539,7 @@ class Sim {
       /* swallowing: tongue drives back, the soft palate lifts, a squeeze runs down the pharynx and the vocal folds shut to guard the airway */
       if (!E.swallow && !E.tongue && z > -300 && z < -135 && (D.sw -= dt) <= 0) { D.sw = 28 + this.rnd() * 14; start('swallow', 3.3); }
       /* the folds close to a narrow slit and air rushes up through them */
-      if (!E.hum && !E.cough && !E.swallow && z > -100 && z < -12 && (D.hum -= dt) <= 0) { D.hum = 15 + this.rnd() * 10; start('hum', 1.9); }
+      if (!E.hum && !E.cough && !E.swallow && z > -100 && z < -12 && (D.hum -= dt) <= 0 && this.fold > 4) { D.hum = 30 + this.rnd() * 15; start('hum', 1.9); }
       /* a cough: a deep breath in, the folds shut, then a blast up the airway that throws loose things toward the mouth */
       if (!E.cough && !E.hum && (k === 'trachea' || k === 'bronchus' || k === 'larynx') && z > -70 && (D.cough -= dt) <= 0) { D.cough = 45 + this.rnd() * 25; start('cough', 2.9); }
     }
@@ -553,7 +553,9 @@ class Sim {
       if (n === 'cough') { close = Math.max(close, env(u, .95, 1.1, 1.3, 1.38)); gust = -1.4 * env(u, 0, .4, .7, 1) + 22 * env(u, 1.35, 1.4, 1.6, 1.85); cg = .35 * env(u, .95, 1.2, 1.3, 1.4) + 1.2 * env(u, 1.33, 1.48, 1.6, 2.1); if (u >= 1.35 && !e.blew) { e.blew = 1; D.blastNow = true; this.emit('body', { what: 'blast' }); } }
     }
     Object.assign(B, { tR, tH, tZ, tD, sw, swZ, pal, hum, tr: 0, cg, gust }); /* the folds let air rush through rather than buzz, so the floor does not tremble */
-    this.fold = mix(this.fold, .6, close); B.fw = this.fold;
+    /* the vocal folds part wide as he breathes in and shut as he breathes out, so the way through the larynx opens and closes every breath */
+    this.fold = mix(mix(.6, 5.6, smooth(-.55, .15, this.breath)), .6, close); B.fw = this.fold;
+    if (this.fold < 1.1) { if (!this.fsh) { this.fsh = 1; if (Math.abs(p.z - FOLD_Z) < 70) this.emit('folds', { first: !D.seen.folds, near: Math.abs(p.z - FOLD_Z) < 14 }); D.seen.folds = 1; } } else if (this.fold > 1.8) this.fsh = this.fhit = 0;
   }
   /* microbes are carried by the same breath, cough and cilia as he is, and a cough knocks the ones on the floor off their feet */
   bodyPush(dt) {
@@ -562,6 +564,7 @@ class Sim {
       const g = !(e.h > .05) && !K.virus, d = drift(e.x, e.z, g), ox = e.x, oz = e.z, w = g ? 1 : .7;
       e.x += d.x * w * dt; e.z += d.z * w * dt; if (g) { const q = .6, gx = heave(e.x + q, e.z) - heave(e.x - q, e.z), gz = heave(e.x, e.z + q) - heave(e.x, e.z - q); e.x -= gx * 7 * dt; e.z -= gz * 7 * dt; }
       this.collide(e, e.r); this.keep(e, ox, oz);
+      if (this.fold < 1.6 && Math.abs(e.z - FOLD_Z) < 2.4 + e.r && Math.abs(e.x) < 6.5 && !(e.h > 3)) { if (!e.crushT || e.crushT < this.t) { e.crushT = this.t + 1.2; e.hp -= 60; e.flash = .14; this.emit('folds', { crush: 1, x: e.x, z: e.z }); if (e.hp <= 0) { this.kill(e, -1, false); continue; } } e.z = FOLD_Z + (oz < FOLD_Z ? -1 : 1) * (2.5 + e.r); } /* microbes caught between the folds as they shut are crushed */
       if (blast && g && e.st === 'walk' && (d.kind === 'trachea' || d.kind === 'bronchus' || d.kind === 'larynx')) { e.st = 'stun'; e.tm = .9; e.chase = 0; }
     }
   }
@@ -587,7 +590,7 @@ class Sim {
     if (p.dash > 0) { p.dash -= dt; const dv = 24 * (1 - .6 * (this.goo || 0)); p.vx = p.dx * dv; p.vz = p.dz * dv; if (p.vy < 0) p.vy = 0; if (p.dash <= 0) { p.vx = p.dx * 12; p.vz = p.dz * 12; } }
     else { p.vx += (wx * sp - p.vx) * f; p.vz += (wz * sp - p.vz) * f; }
     /* a jump pressed just before landing, or just after stepping off an edge, still counts */
-    this.jb = inp.jump ? .18 : (this.jb || 0) - dt; this.air = p.ground ? 0 : (this.air || 0) + dt; if (this.jb > 0 && (p.ground || (this.air < .12 && p.vy <= 0))) { this.jb = 0; this.air = 1; p.vy = this.swim ? 9.4 : 10.2 * (1 - .42 * (this.goo || 0)); p.ground = false; this.emit('jump', {}); /* a jump pad in the middle of a sac throws him high, but only when he jumps on it: walking over one, even hidden under pus, never bounces him */ for (const v of VENTS) if (hyp(v.x - p.x, v.z - p.z) < 2.2 && !this.over) { p.vy = 18.5; this.emit('vent', {}); break; } }
+    this.jb = inp.jump ? .18 : (this.jb || 0) - dt; this.air = p.ground ? 0 : (this.air || 0) + dt; if (this.jb > 0 && (p.ground || (this.air < .12 && p.vy <= 0))) { this.jb = 0; this.air = 1; p.vy = this.swim ? 9.4 : 10.2 * (1 - .42 * (this.goo || 0)); p.ground = false; this.emit('jump', {}); }
     /* the lung breathes: gravity eases on the way in */
     if (p.dash <= 0) p.vy -= G * (1 - .28 * Math.max(0, this.breath)) * dt;
     if (p.on && p.ground) { p.x += p.on.dx; p.z += p.on.dz; } /* a drifting cell carries him along */
@@ -606,6 +609,7 @@ class Sim {
     if (this.boss && !this.over) { if (p.z > EXIT.z + 3) this.shut = true; if (this.shut && inMouth(p.x) && p.z < EXIT.z + 2.2) { if (p.vz < -3 && !(this.t < this.outT)) { this.outT = this.t + 3; this.emit('gate', { out: 1 }); } p.z = EXIT.z + 2.2; p.vz = Math.max(0, p.vz); } } /* the seal closes behind him until it is over */
     if (!this.gateOpen() && p.z > GATE_Z - 1) { p.z = GATE_Z - 1; if (p.vz > 3) this.emit('gate', {}); p.vz = 0; }
     if (Math.abs(p.z - FOLD_Z) < 1.6 && Math.abs(p.x) > this.fold - .5) p.x = Math.sign(p.x) * Math.max(0, this.fold - .5);
+    if (this.fold < 1.1 && Math.abs(p.z - FOLD_Z) < 1.7 && p.y < height(0, FOLD_Z) + 4) { const sd = pz0 < FOLD_Z ? -1 : 1; p.z = FOLD_Z + sd * 1.7; p.vz = sd * 7; p.vy = Math.max(p.vy, 4); p.ground = false; if (!this.fhit) { this.fhit = 1; this.emit('folds', { hit: 1 }); } } /* shut folds squeeze him out to whichever side he came from */
     if (Math.abs(p.z - UV.z) < 2.2 && Math.abs(p.x - this.uvX) < 2.3 && p.y + 1.8 > height(0, UV.z) + (ceil(0, UV.z) - height(0, UV.z)) * .5 && this.hurt(9, this.uvX, UV.z)) { const d = Math.sign(this.uvX - (this.uvO || 0)) || 1; p.vx = d * 17; p.vy = 6.5; p.vz = -7; p.y += .3; p.ground = false; this.emit('uvula', {}); }
     this.uvO = this.uvX;
     const cl = ceil(p.x, p.z) - 2.1; if (p.y > cl) { p.y = cl; if (p.vy > 0) p.vy = 0; }

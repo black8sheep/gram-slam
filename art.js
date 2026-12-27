@@ -18,9 +18,9 @@ float bodyDy(vec3 w){
   if(z>-40.&&z<470.){ float q=.5+.5*sin(.1*(z+.55*abs(x))-uB0.y); float q3=q*q*q; s+=uB0.z*mix(.22,.5,bsm(180.,300.,z))*q3*q3*bsm(-40.,-10.,z)*bsm(470.,445.,z)*(1.-sac); }
   if(z>-60.&&z<320.) s+=uB0.w*bsm(-60.,-35.,z)*bsm(320.,260.,z)*(1.-sac);
   if(z>-280.&&z<-120.){ float e=(z-uB2.y)/9.; s+=uB2.x*exp(-e*e)*bsm(-280.,-262.,z)*bsm(-120.,-150.,z); }
-  if(z>100.&&z<420.) s-=uB2.z*.12*exp(-((x+50.)*(x+50.)+(z-260.)*(z-260.))/12000.);
-  float f=0.;
-  if(z<-263.&&z>-330.){ float r=length(vec2(x,(z+298.)/1.35)); if(r<20.){ float e=(z-uB1.z)/6.; f=bsm(20.,12.,r)*bsm(-263.,-271.,z)*(uB1.x*x/12.+uB1.y*exp(-e*e)*exp(-x*x/81.)-uB1.w*exp(-x*x/25.)); } }
+  if(z>100.&&z<420.) s-=uB2.z*.14*exp(-((x+50.)*(x+50.)+(z-260.)*(z-260.))/12000.);
+  float f=uB2.z*.05*sin(uB3.y*70.+x*.7+z*.5); /* each heartbeat shakes everything */
+  if(z<-263.&&z>-330.){ float r=length(vec2(x,(z+298.)/1.35)); if(r<20.){ float e=(z-uB1.z)/6.; f+=bsm(20.,12.,r)*bsm(-263.,-271.,z)*(uB1.x*x/12.+uB1.y*exp(-e*e)*exp(-x*x/81.)-uB1.w*exp(-x*x/25.)); } }
   if(uB2.w>0.&&abs(z+51.)<14.) f+=uB2.w*.06*sin(uB3.y*50.+x*1.7)*bsm(14.,4.,abs(z+51.));
   float kc=mix(2.,3.,sac), ref=-.09*(z+150.)-3.*sac, u=bsm(ref+1.+5.*sac,ref+9.+7.*sac,w.y);
   return f+s*((1.-u)-kc*u);
@@ -317,7 +317,6 @@ function buildLung(scene, clearOf) {
         prof.forEach(([q, k, g], j) => { const s0 = surf(a, Math.min(q, 27.6), up), rise = ((up ? 1.95 : 1.25) + (j >= 4 && j <= 9 ? pap : 0)) * k, tgt = ly + sg * (rise - .35), m = soft(0, 1, Math.min(1, k * 1.05)) * end, root = q > 28 ? s0 - sg * 3 : up ? s0 + .2 : s0 - .25, y = root + (tgt - root) * m, [x, z] = at(a, q); P3.push(x, y, z); cc.copy(j < 5 ? inC : outC).lerp(gumC, g); const v = (.9 + .1 * k) * (up ? 1.45 : 1); C3.push(cc.r * v, cc.g * v, cc.b * v); if (i && j) { const n = i * nP + j; I3.push(n, n - 1, n - nP, n - 1, n - nP - 1, n - nP); } }); }
       const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(P3, 3)); gg.setAttribute('color', new T.Float32BufferAttribute(C3, 3)); gg.setIndex(I3); gg.computeVertexNormals(); scene.add(new T.Mesh(gg, gel({ shininess: 85, specular: 0xc96a7c, rimK: .22, side: T.DoubleSide, key: 'gum' }))); }
     scene.add(new T.Mesh(bake(enamel), gel({ shininess: 130, specular: 0x9a9a9a, rim: 0xffffff, rimK: .25, side: T.DoubleSide, key: 'en' }))); }
-  for (const v of S.VENTS) { const y = S.height(v.x, v.z); parts.push({ g: puckG, c: 0x37b6cf, c2: 0xa8f3ff, p: [v.x, y - .5, v.z], s: [2.3, .85, 2.3] }); shiny.push({ g: tor, c: 0xffffff, p: [v.x, y + .35, v.z], s: [1.5, 1.5, 1.2], r: [Math.PI / 2, 0, 0] }); }
   /* infected mounds are separate so they can shrink; capillaries hug the ceilings of the sacs */
   for (const l of S.LOBES) if (l.reg < 11) for (let k = 0; k < (l.main ? 5 : 3); k++) { const a = k / (l.main ? 5 : 3) * Math.PI + l.x, pts = []; for (let i = -5; i <= 5; i++) { const q = i / 5 * l.r * .93, x = l.x + Math.cos(a + i * .05) * q, z = l.z + Math.sin(a + i * .05) * q; pts.push(new T.Vector3(x, S.ceil(x, z) - .25, z)); } parts.push({ g: new T.TubeGeometry(new T.CatmullRomCurve3(pts), 22, l.main ? .5 : .36, 6), c: k % 2 ? 0xb15266 : 0x5a6f94 }); }
   /* cut the scenery into sections so only what is near the camera gets drawn */
