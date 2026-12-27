@@ -279,7 +279,7 @@ function stepOut(c, dt) { const k = K(), s = k.sim, p = s.p, e = c.e, t = c.t, t
 MC.LOS = LOS;
 MC.step = function (dt) { const c = MC.cut, k = K(); if (!c) { LOS.n.value = 0; k.setMode('play'); return false; } if (MC.hold != null && c.t + dt > MC.hold) dt = Math.max(0, MC.hold - c.t); c.t += dt; clock += dt; const done = c.kind === 'in' ? stepIn(c, dt) : stepOut(c, dt); k.sync('foe', [], k.foeMesh, k.drawFoe); k.sync('orb', k.sim.orbs.filter(o => o.k !== 'ripe'), k.orbMesh, (m, o) => m.position.set(o.x, o.y, o.z)); k.motes(dt); A.time.value += dt; k.world(dt); if (MC.tp) A.clear.value = 1; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.gt = .4; ghostable(k); } for (const o of k.scene.children) if (o.userData && o.userData.hb) unghost(o); aimLos(c); k.paint(); if (done && MC.hold == null) finish(); return true; };
 /* the key tally: four slots under the Immunity bar, one for each RIPE key in its own shape and colour. Empty slots are faint outlines; a key you pick up fills its slot with a pop and a glow */
-const KEYSVG = { R: 'M12 1.6C12 1.6 5.2 7.6 5.2 11.8a6.8 6.8 0 0 0 13.6 0C18.8 7.6 12 1.6 12 1.6Z', I: 'M12 3.6 19.2 7.6V16L12 20 4.8 16V7.6Z', P: 'M5.2 18.4 4.2 6.2l4.3 3.9L12 3l3.5 7.1 4.3-3.9-1 12.2Z', E: 'M2.2 12C5 6.2 8.5 4.6 12 4.6s7 1.6 9.8 7.4C19 17.8 15.5 19.4 12 19.4S5 17.8 2.2 12Z' };
+const KEYSVG = { R: 'M12 1.6C12 1.6 5.2 7.6 5.2 11.8a6.8 6.8 0 0 0 13.6 0C18.8 7.6 12 1.6 12 1.6Z', I: 'M12 3.6 19.2 7.6V16L12 20 4.8 16V7.6Z', P: 'M5 18.8 4 5.4l4.4 3.2L12 2.2l3.6 6.4L20 5.4l-1 13.4Z', E: 'M2.2 12C5 6.2 8.5 4.6 12 4.6s7 1.6 9.8 7.4C19 17.8 15.5 19.4 12 19.4S5 17.8 2.2 12Z' };
 let tally = null, tallyKey = '';
 function tallyEl() { if (tally) return tally; const tl = document.getElementById('tl'); if (!tl) return null; const st = document.createElement('style');
   st.textContent = `#mcKeys{display:flex;align-items:center;gap:calc(5px*var(--u));margin-top:calc(6px*var(--u));padding:calc(4px*var(--u)) calc(8px*var(--u)) calc(4px*var(--u)) calc(6px*var(--u));border-radius:calc(9px*var(--u));background:#0d1526b8;box-shadow:inset 0 0 0 2px #34496b;width:max-content;pointer-events:none}
@@ -288,7 +288,8 @@ function tallyEl() { if (tally) return tally; const tl = document.getElementById
 #mcKeys .k .body{fill:#000;fill-opacity:.32;stroke:none}
 #mcKeys .k text{font:700 9px "Pixelify Sans",system-ui,sans-serif;fill:#8d9bb8;opacity:0;text-anchor:middle;dominant-baseline:central}
 #mcKeys .k.got .body{fill:var(--c);fill-opacity:1;stroke:#0d1526;stroke-width:.7}
-#mcKeys .k.got text{fill:#fff;opacity:1;stroke:#0d1526;stroke-width:1.8px;paint-order:stroke;stroke-linejoin:round}
+#mcKeys .k.got text{fill:var(--t);opacity:1}
+#mcKeys .k .sh{fill:#fff;opacity:0}#mcKeys .k.got .sh{opacity:.42}
 #mcKeys .k.got{filter:drop-shadow(0 0 calc(4px*var(--u)) var(--c))}
 #mcKeys .k.new{animation:mcPop 1.1s cubic-bezier(.2,1.6,.4,1)}
 @keyframes mcPop{0%{transform:scale(2.2) rotate(-18deg);filter:drop-shadow(0 0 14px #fff)}55%{transform:scale(.9) rotate(6deg)}100%{transform:none}}
@@ -297,8 +298,8 @@ function tallyEl() { if (tally) return tally; const tl = document.getElementById
 @keyframes mcGlow{0%{box-shadow:inset 0 0 0 2px #34496b}22%{box-shadow:inset 0 0 0 2px #ffffffcc,calc(-36px*var(--u)) 0 calc(24px*var(--u)) #ff5a2ccc,calc(-12px*var(--u)) 0 calc(24px*var(--u)) #ffd84dcc,calc(12px*var(--u)) 0 calc(24px*var(--u)) #b98cffcc,calc(36px*var(--u)) 0 calc(24px*var(--u)) #5fd6c0cc}100%{box-shadow:inset 0 0 0 2px #34496b}}
 @keyframes mcKeyGlow{0%,100%{filter:drop-shadow(0 0 calc(4px*var(--u)) var(--c))}22%{filter:drop-shadow(0 0 calc(10px*var(--u)) var(--c)) brightness(1.35)}}`;
   document.head.appendChild(st); const el = document.createElement('div'); el.id = 'mcKeys'; el.hidden = true; el.setAttribute('role', 'img');
-  el.innerHTML = '<span class="lab">KEYS</span>' + [...'RIPE'].map(l => { const dark = l === 'I' || l === 'E', ty = { R: 13.4, I: 10.8, P: 12.6, E: 11.4 }[l];
-    return `<svg class="k" data-l="${l}" viewBox="0 0 24 34" style="--c:${css(RCOL[l])};--t:${dark ? '#1a2440' : '#fff'}" aria-hidden="true"><g class="body"><path d="${KEYSVG[l]}"/><path d="M10.2 18.6h3.6v13h-3.6zM13.8 24h4.2v2.8h-4.2zM13.8 28.2h3.2v2.6h-3.2z"/></g><text x="12" y="12.6">${l}</text></svg>`; }).join('');
+  el.innerHTML = '<span class="lab">KEYS</span>' + [...'RIPE'].map(l => { const dark = { R: '#5c1603', I: '#5e4800', P: '#33186a', E: '#0c4a40' }[l], sh = { R: [9.4, 8.6], I: [8.8, 8.4], P: [7.6, 12.2], E: [7.8, 9.6] }[l], ty = { R: 13.4, I: 10.8, P: 12.6, E: 11.4 }[l];
+    return `<svg class="k" data-l="${l}" viewBox="0 0 24 34" style="--c:${css(RCOL[l])};--t:${dark}" aria-hidden="true"><g class="body"><path d="${KEYSVG[l]}"/><path d="M10.2 18.6h3.6v13h-3.6zM13.8 24h4.2v2.8h-4.2zM13.8 28.2h3.2v2.6h-3.2z"/></g><ellipse class="sh" cx="${sh[0]}" cy="${sh[1]}" rx="2.1" ry="1.1" transform="rotate(-35 ${sh[0]} ${sh[1]})"/><text x="12" y="13.1">${l}</text></svg>`; }).join('');
   const vit = document.getElementById('vit'); (vit && vit.parentNode === tl ? vit : tl.lastChild).after(el); return tally = el; }
 function tallyTick(k) { const s = k.sim; if (!s) return; const el = tallyEl(); if (!el) return; const got = s.ripe || [], show = got.length > 0, /* it appears with the first key */ key = (show ? 1 : 0) + got.join('');
   if (key === tallyKey) return; const init = tallyKey !== '', before = tallyKey.slice(1); tallyKey = key; el.hidden = !show; for (const sv of el.querySelectorAll('.k')) { const l = sv.dataset.l, on = got.includes(l); sv.classList.toggle('got', on); if (on && !before.includes(l) && init) { sv.classList.remove('new'); void sv.getBoundingClientRect(); sv.classList.add('new'); } }
