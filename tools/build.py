@@ -4,6 +4,7 @@ import re, shutil, sys, pathlib
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).resolve().parent.parent
 site = sys.argv[2].rstrip('/') if len(sys.argv) > 2 else ''
 for f in ('med', 'sim', 'art', 'city', 'card', 'ward', 'account', 'view'): shutil.copy(src / f'{f}.js', out / f'{f}.js')
+if (src / 'minicut.js').exists(): shutil.copy(src / 'minicut.js', out / 'minicut.js')   # the mini boss scenes; otherwise the copy already here is kept
 h = (src / 'index.html').read_text()
 h = re.sub(r'<meta name="claude:search"[^>]*>\n?', '', h)
 face = lambda fam, w, f: f'@font-face{{font-family:"{fam}";font-weight:{w};font-display:swap;src:url(fonts/{f}.woff2) format("woff2")}}'
@@ -34,6 +35,8 @@ if not SIGNIN:
     h, n = re.subn(r'</style>(?!.*</style>)', '.two #play{flex:0 1 62%}</style>', h, flags=re.S); assert n == 1
     h, n = re.subn(r', but not an account\. The game', '. The game', h); assert n == 1
 (out / 'index.html').write_text(h)
+# join the mini boss scenes to whatever view.js and page just came in (does nothing if they are already joined)
+import subprocess; subprocess.run([sys.executable, str(out / 'tools' / 'minicut_hooks.py'), str(out)], check=True)
 # the same terms as a page of their own, at /privacy and /terms, which Google asks for
 t = re.search(r'<section[^>]*id="terms"[^>]*><div class="card[^"]*">(.*?)</div></section>', h, re.S).group(1); t = re.sub(r'<button.*?</button>', '', t, flags=re.S)
 page = f'''<!DOCTYPE html>
