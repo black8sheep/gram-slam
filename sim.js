@@ -32,12 +32,12 @@ const KINDS = {
   viridans: { name: 'Viridans streptococci', tag: 'Strep viridans', hp: 26, r: .72, speed: 3.8, atp: 8 },
   anaer: { name: 'Fusobacterium', tag: 'Fusobacterium', hp: 30, r: .72, speed: 4.4, atp: 9 },
   gas: { name: 'Streptococcus pyogenes', tag: 'Group A strep', hp: 40, r: .78, speed: 5, atp: 10 },
-  adeno: { name: 'Adenovirus', tag: 'Adenovirus', hp: 1, r: .8, speed: 6.4, atp: 0, life: 11, virus: 1 },
+  adeno: { name: 'Adenovirus', tag: 'Adenovirus', hp: 1, r: .3, speed: 6.4, atp: 0, life: 11, virus: 1 },
   hflu: { name: 'Haemophilus influenzae', tag: 'H. flu', hp: 46, r: .75, speed: 5.6, atp: 10 },
-  para: { name: 'Parainfluenza', tag: 'Parainfluenza', hp: 1, r: .8, speed: 6.8, atp: 0, life: 11, virus: 1 },
+  para: { name: 'Parainfluenza', tag: 'Parainfluenza', hp: 1, r: .3, speed: 6.8, atp: 0, life: 11, virus: 1 },
   pertussis: { name: 'Bordetella pertussis', tag: 'B. pertussis', hp: 34, r: .72, speed: 4.6, atp: 9 },
   mssa: { name: 'Staph aureus (MSSA)', tag: 'MSSA', hp: 62, r: 1.1, speed: 4.6, atp: 12 },
-  rsv: { name: 'RSV', tag: 'RSV', hp: 1, r: .8, speed: 7.4, atp: 0, life: 11, virus: 1 },
+  rsv: { name: 'RSV', tag: 'RSV', hp: 1, r: .3, speed: 7.4, atp: 0, life: 11, virus: 1 },
   myco: { name: 'Mycoplasma pneumoniae', tag: 'Mycoplasma', hp: 44, r: .8, speed: 8, atp: 11 },
   legio: { name: 'Legionella pneumophila', tag: 'Legionella', hp: 46, r: .78, speed: 6.4, atp: 12 },
   pneumo: { name: 'Streptococcus pneumoniae', tag: 'Strep pneumo', hp: 80, r: 1.1, speed: 4.4, atp: 12 },
@@ -732,7 +732,7 @@ class Sim {
       if (this.boss && !this.over && inMouth(s.x) && (s.z - EXIT.z) * (b.z - EXIT.z) <= 0) { this.emit('splat', { x: s.x, y: s.y, z: EXIT.z, drug: s.drug }); s.t = 0; continue; }
       for (const e of this.en) {
         if (e.dead || e.st === 'under' || e.st === 'show' || (s.hitIds && s.hitIds.includes(e.id))) continue; const c = this.cy(e); if (Math.abs(e.x - s.x) + Math.abs(e.z - s.z) > 12 + e.r * 1.4) continue;
-        let t = hitSphere(s, b, e.x, c, e.z, e.r + gr);
+        let t = hitSphere(s, b, e.x, c, e.z, e.r + gr + (KINDS[e.kind].virus ? .3 : 0)); /* viruses are tiny, about the size of the gun, so shots get a little leeway on them */
         if (e.kind === 'gas' || e.kind === 'viridans') { const sn = Math.sin(e.a), cs = Math.cos(e.a); for (const o of [-1.1, 1.1]) t = Math.min(t, hitSphere(s, b, e.x + cs * o, c, e.z - sn * o, .62 + gr)); }
         if (e.kind === 'kleb') { const sn = Math.sin(e.a), cs = Math.cos(e.a); t = Math.min(t, hitSphere(s, b, e.x + cs * .7, c, e.z - sn * .7, 1 + gr), hitSphere(s, b, e.x - cs * .7, c, e.z + sn * .7, 1 + gr)); }
         const w = this.weak(e), tw = hitSphere(s, b, w.x, w.y, w.z, w.r + gr); const m = Math.min(t, tw);
