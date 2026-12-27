@@ -284,23 +284,25 @@ let tally = null, tallyKey = '';
 function tallyEl() { if (tally) return tally; const tl = document.getElementById('tl'); if (!tl) return null; const st = document.createElement('style');
   st.textContent = `#mcKeys{display:flex;align-items:center;gap:calc(5px*var(--u));margin-top:calc(6px*var(--u));padding:calc(4px*var(--u)) calc(8px*var(--u)) calc(4px*var(--u)) calc(6px*var(--u));border-radius:calc(9px*var(--u));background:#0d1526b8;box-shadow:inset 0 0 0 2px #34496b;width:max-content;pointer-events:none}
 #mcKeys .lab{font:600 calc(12px*var(--u))/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;color:#a3b1c8;margin-right:calc(2px*var(--u))}
-#mcKeys svg{width:calc(22px*var(--u));height:calc(30px*var(--u));overflow:visible}
+#mcKeys svg{width:calc(27px*var(--u));height:calc(37px*var(--u));overflow:visible}
 #mcKeys .k .body{fill:#8d9bb824;stroke:#5b6b8c;stroke-width:1.2}
-#mcKeys .k text{font:700 8px "Pixelify Sans",system-ui,sans-serif;fill:#5b6b8c;text-anchor:middle;dominant-baseline:central}
+#mcKeys .k text{font:700 6.4px "Pixelify Sans",system-ui,sans-serif;fill:#5b6b8c;text-anchor:middle;dominant-baseline:central}
 #mcKeys .k.got .body{fill:var(--c);stroke:#0d1526;stroke-width:.7}
 #mcKeys .k.got text{fill:var(--t)}
 #mcKeys .k.got{filter:drop-shadow(0 0 calc(4px*var(--u)) var(--c))}
 #mcKeys .k.new{animation:mcPop 1.1s cubic-bezier(.2,1.6,.4,1)}
 @keyframes mcPop{0%{transform:scale(2.2) rotate(-18deg);filter:drop-shadow(0 0 14px #fff)}55%{transform:scale(.9) rotate(6deg)}100%{transform:none}}
 #mcKeys b{font:600 calc(15px*var(--u))/1 "Pixelify Sans",system-ui,sans-serif;color:#e9eef6;margin-left:calc(3px*var(--u))}
-#mcKeys.full{box-shadow:inset 0 0 0 2px #f0c674,0 0 calc(12px*var(--u)) #f0c67488}#mcKeys.full b{color:#f0c674}`;
+#mcKeys.glow{animation:mcGlow 2.6s ease-out}#mcKeys.glow .k.got{animation:mcKeyGlow 2.6s ease-out}
+@keyframes mcGlow{0%{box-shadow:inset 0 0 0 2px #34496b}22%{box-shadow:inset 0 0 0 2px #ffffffcc,calc(-36px*var(--u)) 0 calc(24px*var(--u)) #ff5a2ccc,calc(-12px*var(--u)) 0 calc(24px*var(--u)) #ffd84dcc,calc(12px*var(--u)) 0 calc(24px*var(--u)) #b98cffcc,calc(36px*var(--u)) 0 calc(24px*var(--u)) #5fd6c0cc}100%{box-shadow:inset 0 0 0 2px #34496b}}
+@keyframes mcKeyGlow{0%,100%{filter:drop-shadow(0 0 calc(4px*var(--u)) var(--c))}22%{filter:drop-shadow(0 0 calc(10px*var(--u)) var(--c)) brightness(1.35)}}`;
   document.head.appendChild(st); const el = document.createElement('div'); el.id = 'mcKeys'; el.hidden = true; el.setAttribute('role', 'img');
   el.innerHTML = '<span class="lab">KEYS</span>' + [...'RIPE'].map(l => { const dark = l === 'I' || l === 'E', ty = { R: 13.4, I: 10.8, P: 12.6, E: 11.4 }[l];
     return `<svg class="k" data-l="${l}" viewBox="0 0 24 34" style="--c:${css(RCOL[l])};--t:${dark ? '#1a2440' : '#fff'}" aria-hidden="true"><g class="body"><path d="${KEYSVG[l]}"/><path d="M10.2 18.4h3.6v13h-3.6zM13.8 23.6h4.2v2.8h-4.2zM13.8 27.8h3.2v2.6h-3.2z"/></g><text x="12" y="${ty}">${l}</text></svg>`; }).join('') + '<b>0/4</b>';
   const vit = document.getElementById('vit'); (vit && vit.parentNode === tl ? vit : tl.lastChild).after(el); return tally = el; }
 function tallyTick(k) { const s = k.sim; if (!s) return; const el = tallyEl(); if (!el) return; const got = s.ripe || [], show = got.length > 0 || !!s.mini || Object.keys(s.minis || {}).length > 0 || (s.charts || []).includes('sac'), key = (show ? 1 : 0) + got.join('');
   if (key === tallyKey) return; const init = tallyKey !== '', before = tallyKey.slice(1); tallyKey = key; el.hidden = !show; for (const sv of el.querySelectorAll('.k')) { const l = sv.dataset.l, on = got.includes(l); sv.classList.toggle('got', on); if (on && !before.includes(l) && init) { sv.classList.remove('new'); void sv.getBoundingClientRect(); sv.classList.add('new'); } }
-  el.querySelector('b').textContent = got.length + '/4'; el.classList.toggle('full', got.length > 3); el.setAttribute('aria-label', 'RIPE keys: ' + got.length + ' of 4'); }
+  el.querySelector('b').textContent = got.length + '/4'; if (init && got.length > 3 && before.length < 4) { el.classList.remove('glow'); void el.getBoundingClientRect(); el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 2800); } /* one glow, the moment the fourth key is in */ el.setAttribute('aria-label', 'RIPE keys: ' + got.length + ' of 4'); }
 /* every frame, in play or not: seals, keys on the ground, and remembering the guardian so it can be shown bursting */
 MC.tick = function (dt) { const k = K(); if (!k || !build.ok()) return; tallyTick(k); if (!MC.cut) clock += dt; const s = k.sim, cam = k.cam; if (s && s.mini && LAIR[s.mini.lobe]) MC.boss = s.mini;
   for (const m of seals) { const L = LAIR[m.userData.lair], want = s && s.mcLair === m.userData.lair ? 1 : 0; if (!MC.cut || MC.cut.L !== L) L.k += (want - L.k) * Math.min(1, dt * 2.2); const near = Math.hypot(m.userData.x.x - cam.position.x, m.userData.x.z - cam.position.z) < 95; m.visible = L.k > .01 && near && k.mode !== 'title'; if (m.visible && Math.abs(m.userData.k - L.k) > .002 || m.visible && L.k > .5) { sealShape(m, L.k, clock); m.userData.k = L.k; } }
@@ -308,7 +310,7 @@ MC.tick = function (dt) { const k = K(); if (!k || !build.ok()) return; tallyTic
   if (MC.light && !(MC.cut && MC.cut.kind === 'out' && MC.cut.t >= OUT.pop)) { if (best) { MC.light.position.set(best.position.x, best.position.y, best.position.z); MC.light.color.setHex(RCOL[best.userData.mc.l]); MC.light.intensity = .9 * clamp((30 - bd) / 10, 0, 1); } else MC.light.intensity = 0; } };
 
 /* a test hook for previews: ?mini=8 (or 10, 7, 9) puts you in that sac with its guardian about to wake, ?mini=8,down beats it the moment it is up */
-MC.demo = function (lobe, down) { const k = K(), s = k && k.sim; if (!s || !LAIR[lobe]) return; s.col.forEach(c => { if (c.a === lobe) c.left = 0; }); const c = LAIR[lobe].c, x = LAIR[lobe].exits[0]; s.en = s.en.filter(e => e.boss); s.p.x = c.x + x.ux * 20; s.p.z = c.z + x.uz * 20; s.p.y = height(s.p.x, s.p.z); s.p.vx = s.p.vz = 0; s.p.yaw = yawTo(s.p.x, s.p.z, c.x, c.z); k.look.yaw = s.p.yaw; MC.wantDown = down ? lobe : null; };
+MC.demo = function (lobe, down) { const k = K(), s = k && k.sim; if (!s || !LAIR[lobe]) return; s.col.forEach(c => { if (c.a === lobe) c.left = 0; }); for (const q of G.SEALS || []) if (q.b === lobe) s.kz[q.a] = 99; /* as if he had walked in: the way in is open */ const c = LAIR[lobe].c, x = LAIR[lobe].exits[0]; s.en = s.en.filter(e => e.boss); s.p.x = c.x + x.ux * 20; s.p.z = c.z + x.uz * 20; s.p.y = height(s.p.x, s.p.z); s.p.vx = s.p.vz = 0; s.p.yaw = yawTo(s.p.x, s.p.z, c.x, c.z); k.look.yaw = s.p.yaw; MC.wantDown = down ? lobe : null; };
 MC.downNow = function () { const s = K().sim; if (s.mini && !MC.cut) s.kill(s.mini, 0, false); };
 
 /* previews only (the preview page sets MC_TEST): buttons to jump into each lair and win the fight, and #mc-r-in-30 style links that stop a scene at a given moment (tenths of a second) */
