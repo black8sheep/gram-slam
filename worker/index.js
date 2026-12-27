@@ -1,7 +1,7 @@
 // Gram Slam: static files are served straight from the assets. These reach this script:
 //   /?r=CODE      the game's own page, with link preview tags for that result
 //   /r/CODE.png   the result card for that code
-//   /api/run        one death, finish or play (20 s of hands-on play, run or tutorial), added to that day's totals
+//   /api/run        one death, finish or play (20 s of hands-on play in a real run, not the tutorial), added to that day's totals
 //   /api/runs/DATE  that day's totals: { d: deaths, f: finishes, n: players (anyone who played 20 s by hand, died or finished), w: players who finished, one: [deaths, finishes] in One Shot, s: { stage: deaths }, refs: { tag: players } }
 //   refs counts each player once a day, by the tag of the first link that ever brought them (?ref=bsky); no tag is direct, a shared result is share
 // A code holds only the floors lit, the result and the percentage, so nothing is uploaded or stored.
