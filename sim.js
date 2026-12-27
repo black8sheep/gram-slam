@@ -538,7 +538,7 @@ class Sim {
       if (!E.tongue && !E.swallow && z < -215 && (D.tg -= dt) <= 0) { D.tg = 6 + this.rnd() * 5; start('tongue', 2.7); const r = this.rnd(); E.tongue.kind = r < .38 ? 'roll' : r < .75 ? 'hump' : 'dip'; E.tongue.side = this.rnd() < .5 ? -1 : 1; }
       /* swallowing: tongue drives back, the soft palate lifts, a squeeze runs down the pharynx and the vocal folds shut to guard the airway */
       if (!E.swallow && !E.tongue && z > -300 && z < -135 && (D.sw -= dt) <= 0) { D.sw = 28 + this.rnd() * 14; start('swallow', 3.3); }
-      /* the folds hum: they close and buzz, and a puff of air comes up through them */
+      /* the folds close to a narrow slit and air rushes up through them */
       if (!E.hum && !E.cough && !E.swallow && z > -100 && z < -12 && (D.hum -= dt) <= 0) { D.hum = 15 + this.rnd() * 10; start('hum', 1.9); }
       /* a cough: a deep breath in, the folds shut, then a blast up the airway that throws loose things toward the mouth */
       if (!E.cough && !E.hum && (k === 'trachea' || k === 'bronchus' || k === 'larynx') && z > -70 && (D.cough -= dt) <= 0) { D.cough = 45 + this.rnd() * 25; start('cough', 2.9); }
@@ -552,7 +552,7 @@ class Sim {
       if (n === 'hum') { hum = env(u, 0, .25, 1.55, 1.9); close = Math.max(close, hum * .92); }
       if (n === 'cough') { close = Math.max(close, env(u, .95, 1.1, 1.3, 1.38)); gust = -1.4 * env(u, 0, .4, .7, 1) + 22 * env(u, 1.35, 1.4, 1.6, 1.85); cg = .35 * env(u, .95, 1.2, 1.3, 1.4) + 1.2 * env(u, 1.33, 1.48, 1.6, 2.1); if (u >= 1.35 && !e.blew) { e.blew = 1; D.blastNow = true; this.emit('body', { what: 'blast' }); } }
     }
-    Object.assign(B, { tR, tH, tZ, tD, sw, swZ, pal, hum, tr: hum, cg, gust });
+    Object.assign(B, { tR, tH, tZ, tD, sw, swZ, pal, hum, tr: 0, cg, gust }); /* the folds let air rush through rather than buzz, so the floor does not tremble */
     this.fold = mix(this.fold, .6, close); B.fw = this.fold;
   }
   /* microbes are carried by the same breath, cough and cilia as he is, and a cough knocks the ones on the floor off their feet */
