@@ -2,7 +2,7 @@
    The account is the one Black Sheep and Constellation already use, kept by sleepblacksheep.org. This file only talks to it. */
 'use strict';
 const Account = (() => {
-  const API = 'https://sleepblacksheep.org', GCID = '93510918083-bnpg27m9dojplckvc8gdijvehej8rvpu.apps.googleusercontent.com', HERE = /(^|\.)gramslam\.org$|^127\.0\.0\.1$/.test(location.hostname);
+  const API = 'https://sleepblacksheep.org', GCID = '241341988439-5s9v6i7nj2p0nndfkku013kng26k9vf5.apps.googleusercontent.com', HERE = /(^|\.)gramslam\.org$|^127\.0\.0\.1$/.test(location.hostname);
   const P = 'cshock-', $ = id => document.getElementById(id), get = (k, d = null) => { try { return JSON.parse(localStorage.getItem(P + k)) ?? d; } catch { return d; } }, set = (k, v) => { try { v == null ? localStorage.removeItem(P + k) : localStorage.setItem(P + k, JSON.stringify(v)); } catch {} };
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const SLOTS = ['save', 'save-one']; /* Full Code and One Shot each keep a run */
