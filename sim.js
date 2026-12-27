@@ -407,6 +407,8 @@ class Sim {
     if (e.boss) { this.en.forEach(o => { if (o !== e && !o.dead) { o.dead = true; this.emit('kill', { x: o.x, y: this.cy(o), z: o.z, kind: o.kind }); } }); this.foe = []; this.over = 'win'; this.emit('win', {}); return; }
     const orb = (k, o) => this.orbs.push({ id: this.id++, x: e.x + this.rnd() - .5, y, z: e.z + this.rnd() - .5, k, t: 0, ...o });
     if (drug >= 0 && this.rnd() < (drug === 2 ? .4 : .22)) orb('ammo', { drug });
+    /* the alveoli mostly need the reserve vial, so their microbes now and then leave a little of it behind, whatever killed them */
+    if (drug !== 2 && REG[zone(e.x, e.z)].kind === 'sac' && this.rnd() < .3) orb('ammo', { drug: 2 });
     if (K.rare && this.rnd() < K.rare) { const miss = GUNS.map((g, i) => i).filter(i => !this.own[i]); if (miss.length) orb('gun', { gun: miss[Math.floor(this.rnd() * miss.length)] }); }
     if (e.col != null) {
       const c = this.col[e.col];
@@ -515,7 +517,7 @@ class Sim {
     if (p.y <= sup || (was && p.vy <= 0 && p.y - sup < .55)) { if (!was && p.vy < -7) this.emit('land', { v: -p.vy }); p.y = sup; p.vy = 0; p.ground = true; p.air = 0; p.on = rf; } else { p.ground = false; p.on = null; }
     if (p.ground && !this.over) for (const v of VENTS) if (hyp(v.x - p.x, v.z - p.z) < 2.2) { p.vy = 18.5; p.y += .2; p.ground = false; this.emit('vent', {}); }
     { const was = this.zone; this.zone = zone(p.x, p.z); if (was !== this.zone && VIRAL[REG[this.zone].kind] && REG[was || 0].kind !== REG[this.zone].kind) this.swarm = Math.max(this.swarm, 15); } let ns = null; for (const s of SHOPS) if (hyp(p.x - s.x, p.z - s.z) < 8) ns = s;
-    if (ns && this.nearShop !== ns) { const i = SHOPS.indexOf(ns), first = !this.kept.includes(i); /* a node saves your place once, on first contact. Passing an old one never moves the checkpoint back */ if (first) { this.kept.push(i); this.home = { x: ns.x, z: ns.z, shop: 1 }; } this.restock(); this.emit('shop', { i, first, used: this.used.includes(i), wait: Math.ceil(Math.max(0, (this.lock[i] || 0) - this.t)), hurt: this.worn() }); } this.nearShop = ns;
+    if (ns && this.nearShop !== ns) { const i = SHOPS.indexOf(ns), first = !this.kept.includes(i); /* a node saves your place once, on first contact. Passing an old one never moves the checkpoint back */ if (first) { this.kept.push(i); this.home = { x: ns.x, z: ns.z, shop: 1 }; } this.restock(REG[zone(ns.x, ns.z)].kind === 'sac'); this.emit('shop', { i, first, used: this.used.includes(i), wait: Math.ceil(Math.max(0, (this.lock[i] || 0) - this.t)), hurt: this.worn() }); } this.nearShop = ns;
     /* a lymph node heals once, when you step on its cross. */
     const ni = ns ? SHOPS.indexOf(ns) : -1, on = ni >= 0 && hyp(p.x - ns.px, p.z - ns.pz) < 2.4; if (!on) this.askOff = -1;
     if (on && !this.healing && !this.over && this.ask < 0 && this.askOff !== ni && this.worn() && !this.used.includes(ni) && !(this.lock[ni] > this.t)) { if (this.o.quiz) { this.ask = ni; this.emit('ask', { i: ni }); } else { this.ask = ni; this.answer(true); } }
@@ -523,7 +525,7 @@ class Sim {
   }
   /* right: one full heal. Wrong or out of time: shut for 30 seconds, then a new question. null: walked away */
   answer(ok) { const i = this.ask; this.ask = -1; if (i < 0) return; if (ok === null) { this.askOff = i; return; } if (ok) { this.healing = true; this.used.push(i); this.emit('heal', { i }); } else { this.lock[i] = this.t + 30; this.emit('locked', { i }); } }
-  restock() { let g = false; DRUGS.forEach((w, i) => { if (i === 3 && !this.gateOpen()) return; if (this.p.ammo[i] < w.free) { this.p.ammo[i] = w.free; g = true; } }); if (g) this.emit('free', {}); }
+  restock(sac) { let g = false; DRUGS.forEach((w, i) => { if (i === 3 && !this.gateOpen()) return; const f = i === 2 && sac ? 30 : w.free; /* a node in the alveoli tops the reserve vial up to 30, not 10 */ if (this.p.ammo[i] < f) { this.p.ammo[i] = f; g = true; } }); if (g) this.emit('free', {}); }
   /* pus or blood lies in infected sacs until they are cleared */
   level(i) { return REG[i].fluid ? REG[i].y + 1.05 : -1e9; }
   wet(x, z) { const i = zone(x, z); return !!REG[i].fluid && !(i === 12 ? this.over : this.cleared(i)); }

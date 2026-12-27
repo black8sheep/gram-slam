@@ -65,7 +65,7 @@ const CHARTS = {
   trachea: { t: 'Trachea', c: 'Two weeks of coughing fits that end in vomiting. After a bout of flu, thick pus now lines the tracheal wall. That culture grew S. aureus, mecA negative.' },
   bronchus: { t: 'Main bronchi', c: 'A COPD flare with green sputum. Gram stain shows two things: tiny gram-negative coccobacilli, and lancet-shaped gram-positive diplococci sensitive to penicillin.' },
   bronchiole: { t: 'Bronchioles', c: 'Dry cough for two weeks and a patchy X-ray that looks worse than the patient. He also just left a hotel where two guests now have pneumonia and diarrhea. Gram stain: no organisms seen. The baby at home is wheezing.' },
-  sac: { t: 'Alveoli', c: 'Rusty sputum from the lower lobes: lancet-shaped diplococci, sensitive to penicillin. A second lower-lobe rod grew only on charcoal yeast extract. Thick, dark red sputum from the upper lobes: an encapsulated gram-negative rod. One upper-lobe strain makes an ESBL. Something larger waits at the end of each lobe.' },
+  sac: { t: 'Alveoli', c: 'Rusty sputum from the lower lobes: lancet-shaped diplococci, sensitive to penicillin. A second lower-lobe rod grew only on charcoal yeast extract. Thick, dark red sputum from the upper lobes: an encapsulated gram-negative rod. One upper-lobe strain makes an ESBL. Clear out every microbe in each sac.' },
   abscess: { t: 'TB effusion', c: 'Close contact with active TB two months ago. CT: a lower-lobe lesion, swollen hilar nodes on the same side, and a large pleural effusion. The fluid is an exudate full of lymphocytes, with high adenosine deaminase. Acid-fast stain: red rods that shrug off every vial so far. This is primary TB, which favors the lower lungs. Reactivation favors the upper lobes.' }
 };
 
