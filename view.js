@@ -259,10 +259,11 @@ scene.add(stage);
 /* the start page itself: a Gram-stained slide under the microscope. A pale field, a few microbes in their stain colors drifting slowly. ?cover=0 shows the airway picture underneath instead */
 const SLIDE = !/[?&]cover=0/.test(location.search), gram = {};
 function slideCover(t) {
-  if (!gram.S) { const S = gram.S = new T.Scene(), C = gram.C = new T.PerspectiveCamera(30, 1, .1, 200); PS = S; PC = C; S.background = new T.Color(0xfbf9fb); S.add(new T.HemisphereLight(0xffffff, 0xd9c6e6, .9)); const L = new T.DirectionalLight(0xffffff, .55); L.position.set(.4, 1, 1); S.add(L);
+  if (!gram.S) { const S = gram.S = new T.Scene(), C = gram.C = new T.PerspectiveCamera(30, 1, .1, 200); PS = S; PC = C; S.background = new T.Color(0xefe8ef); S.add(new T.HemisphereLight(0xffffff, 0xd9c6e6, .9)); const L = new T.DirectionalLight(0xffffff, .55); L.position.set(.4, 1, 1); S.add(L);
     const r = gram.r = Game.rng(7), at = [['pneumo', -1.4, -3.4, 1.2, 0x9a72f0], ['kleb', -9.6, -4.2, 1.05, 0xf0609e], ['staph', 8.8, -3.6, 1.1, 0xf2b72c], ['pseudo', 4.6, -7.4, 1, 0x4fc3b0], ['viridans', -5.2, -8, 1, 0x6f8cf0], ['hflu', 12.6, -7.6, .9, 0xe8508a], ['legio', -12.8, -7.8, .9, 0x4aa8d8]];
     gram.bugs = at.map(([k, x, y, s, c], i) => { const g = A.microbe(k); S.add(g); return { g, x, y, s: s * 1.1, c, ph: i * 1.3, ry: r() * 6.3, rz: (r() - .5) * 1.6, dead: -1, born: -9 }; });
     gram.fx = []; gram.dot = new T.SphereGeometry(1, 8, 6); gram.ring = new T.RingGeometry(.82, 1, 40);
+    /* a soft, wide shade toward the edges, so the field never glares */ const v = gram.vg = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 120% 110% at 50% 50%,#0000 40%,#3b235026 75%,#3b235059 100%)'; cv.after(v);
   }
   const C = gram.C, r = gram.r; gram.t = t; C.aspect = W / H; C.position.set(0, -2.5, W < H ? 58 : 30); C.lookAt(0, -2.5, 0); C.updateProjectionMatrix();
   /* each one wanders its own loose loop across the field; one that was popped grows back somewhere new a moment later */
@@ -1098,6 +1099,7 @@ function frame(dt) {
   else if (mode === 'dying') fallStep(dt);
   else if (mode === 'mcut') { if (window.MiniCut && MiniCut.step(dt)) return; } else if (mode === 'intro') introStep(dt);
   else if (mode === 'title') { A.time.value += dt; if (awayOn) away = Math.min(1, away + dt / .95); drawCover(A.time.value); if (SLIDE) slideCover(A.time.value); }
+  if (gram.vg) gram.vg.hidden = mode !== 'title';
   world(dt); paint();
 }
 let lone = 0;
