@@ -25,7 +25,7 @@ def view(s):
     # the guardian appears / is beaten
     one(r"case 'mini': toast\(", "case 'mini': if (window.MiniCut && MiniCut.intro(e)) break; toast(")
     one(r"case 'miniDown': (\[392, 523, 659, 784\]\.forEach\(\(f, i\) => tone\(f, \.3, \.18, 'triangle', f, i \* \.1\)\); toast\(Med\.RIPE\[e\.l\]\.n \+ ' dropped\. Walk over to pick it up', 3\);)(.*?)\}, 3400\); store0\(\); break;",
-        lambda m: "case 'miniDown': { const mcd = window.MiniCut && MiniCut.defeat(e); if (!mcd) { " + m.group(1) + " }" + m.group(2) + "}, mcd ? 10400 : 3400); store0(); break; }")
+        lambda m: "case 'miniDown': { const mcd = window.MiniCut && MiniCut.defeat(e); if (!mcd) { " + m.group(1) + " }" + m.group(2) + "}, mcd ? 12600 : 3400); store0(); break; }")
     # each RIPE letter drops as its own key
     one(r"if \(o\.k === 'ripe'\) return A\.ripeVial\(o\.l\);", "if (o.k === 'ripe') return window.MiniCut ? MiniCut.dropMesh(o.l) : A.ripeVial(o.l);")
     # what the scenes may use
