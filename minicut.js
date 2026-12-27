@@ -25,6 +25,8 @@ for (const i in MINI) {
 const keep = (o, L, m) => { for (const x of L.exits) { const dx = o.x - L.c.x, dz = o.z - L.c.z, a = dx * x.ux + dz * x.uz, b = Math.abs(dx * x.nx + dz * x.nz), lim = x.d - m; if (a > lim && b < x.w + 4) { o.x -= x.ux * (a - lim); o.z -= x.uz * (a - lim); if (o.vx != null) { const v = o.vx * x.ux + o.vz * x.uz; if (v > 0) { o.vx -= x.ux * v; o.vz -= x.uz * v; } } } } };
 { const S = G.Sim.prototype, emit0 = S.emit, step0 = S.step;
   S.emit = function (k, d) { if (k === 'mini') this.mcLair = this.mini ? this.mini.lobe : null; else if (k === 'miniDown' || k === 'miniEnd') this.mcLair = null; return emit0.call(this, k, d); };
+  /* the guardian wakes wherever he stands in its sac, as long as he is on the inner side of every seal, so the doors never have to push him in */
+  S.inLair = function (i, o) { const L = LAIR[i]; if (!L) return true; for (const x of L.exits) { const dx = o.x - L.c.x, dz = o.z - L.c.z; if (dx * x.ux + dz * x.uz > x.d - 1.5 && Math.abs(dx * x.nx + dz * x.nz) < x.w + 4) return false; } return true; };
   S.step = function (dt, i) { const r = step0.call(this, dt, i); const L = this.mcLair != null && LAIR[this.mcLair]; if (L) { keep(this.p, L, .9); for (const e of this.en) if (!e.dead && !e.boss) keep(e, L, (e.r || 1) + .6); } return r; }; }
 
 const API = { LAIR, keep };
