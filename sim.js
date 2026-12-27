@@ -196,12 +196,14 @@ function roof(x, z) { bodyAt(x, z); return -BK * BS; }
 function airway(x, z) { let b = null, bd = 1e9; for (const s of SEGS) { if (s.pore) continue; const t = segT(x, z, s.a, s.b), d = segD(x, z, s, t) - mix(s.ra, s.rb, t); if (d < bd) { bd = d; b = s; } } const L = hyp(b.a.x - b.b.x, b.a.z - b.b.z) || 1; return { ux: (b.a.x - b.b.x) / L, uz: (b.a.z - b.b.z) / L, kind: REG[b.reg].kind, reg: b.reg }; }
 const BLOW = { mouth: .8, pharynx: 1.1, larynx: 1.6, trachea: 1.5, bronchus: 1.1, bronchiole: .7, sac: .3, abscess: 0 }, GUST = { pharynx: .45, larynx: 1.25, trachea: 1, bronchus: .8, bronchiole: .3 }, CILIA = { larynx: .35, trachea: .45, bronchus: .4, bronchiole: .3 };
 /* the push on anything at a point: breath, a cough and the cilia, in units a second. Positive along (ux, uz) is toward the mouth */
-function drift(x, z, onFloor) {
+/* still: only the pushes he can see coming (a cough, the jet through the folds, a hum). Quiet breathing and the cilia move microbes, never a player standing still */
+function drift(x, z, onFloor, still) {
   const a = airway(x, z), B = BODY; let sac = 0; for (const c of SACC) sac = Math.max(sac, smooth(40, 28, hyp(x - c.x, z - c.z)));
   const k = a.kind === 'sac' || sac > .5 ? 'sac' : a.kind; let v = -B.flow * (BLOW[k] || 0);
-  let jet = 0; if (k === 'larynx' || (k === 'trachea' && z < -20)) { const fw = BODY.fw || 3.5; jet = Math.exp(-(((z - FOLD_Z) / 6) ** 2)) * (fw < .9 ? 0 : 3.2 / fw); v *= fw < .9 && Math.abs(z - FOLD_Z) < 8 ? .15 : 1 + 2.4 * jet; } /* air speeds up through the narrow gap between the folds, and stops when they shut */
+  let jet = 0; if (k === 'larynx' || (k === 'trachea' && z < -20)) { const fw = BODY.fw || 3.5; jet = Math.exp(-(((z - FOLD_Z) / 6) ** 2)) * (fw < .9 ? 0 : 3.2 / fw); v *= fw < .9 && Math.abs(z - FOLD_Z) < 8 ? .15 : 1 + 2.4 * jet; }
+  if (still) v = jet > .35 ? v * Math.min(1, (jet - .35) * 2) : 0; /* air speeds up through the narrow gap between the folds, and stops when they shut */
   v += B.gust * (GUST[k] || 0); if (B.hum && Math.abs(z - FOLD_Z) < 12 && z < FOLD_Z + 2) v += B.hum * 3.2 * smooth(12, 4, FOLD_Z - z);
-  if (onFloor) v = v * (.3 + .5 * Math.min(1, jet)) + (CILIA[k] || 0); /* the jet through the folds is strong enough to push him along the floor */
+  if (onFloor) v = v * (.3 + .5 * Math.min(1, jet)) + (still ? 0 : CILIA[k] || 0); /* the jet through the folds is strong enough to push him along the floor */
   return { x: a.ux * v, z: a.uz * v, kind: k };
 }
 function zone(x, z) {
@@ -595,7 +597,7 @@ class Sim {
     if (p.dash <= 0) p.vy -= G * (1 - .28 * Math.max(0, this.breath)) * dt;
     if (p.on && p.ground) { p.x += p.on.dx; p.z += p.on.dz; } /* a drifting cell carries him along */
     /* the body moves him: breath and coughs push, the cilia carry him toward the throat, and floor that tilts or swells under him tips him along. In the air he is blown more */
-    let bx = 0, bz = 0; if (BODY.on && !this.over && !this.free) { const d = drift(p.x, p.z, p.ground); if (p.ground) { const q = .6, gx = (heave(p.x + q, p.z) - heave(p.x - q, p.z)) / (2 * q), gz = (heave(p.x, p.z + q) - heave(p.x, p.z - q)) / (2 * q); bx = d.x - gx * 9; bz = d.z - gz * 9; } else { p.vx += d.x * 1.6 * dt; p.vz += d.z * 1.6 * dt; } }
+    let bx = 0, bz = 0; if (BODY.on && !this.over && !this.free) { const d = drift(p.x, p.z, p.ground, true), ev = BODY.tR || BODY.tH || BODY.tD || BODY.sw || BODY.cg; if (p.ground && !ev) { bx = d.x; bz = d.z; } else if (p.ground) { const q = .6, gx = (heave(p.x + q, p.z) - heave(p.x - q, p.z)) / (2 * q), gz = (heave(p.x, p.z + q) - heave(p.x, p.z - q)) / (2 * q); bx = d.x - gx * 9; bz = d.z - gz * 9; } else { p.vx += d.x * 1.6 * dt; p.vz += d.z * 1.6 * dt; } }
     const px0 = p.x, pz0 = p.z; p.x += (p.vx + bx) * dt; p.z += (p.vz + bz) * dt; p.y += p.vy * dt; const px1 = p.x, pz1 = p.z; this.collide(p, .5, true); this.solid(p); if (sdf(p.x, p.z) > -.4) { p.x = px0; p.z = pz0; }
     for (const q of OB.ridges) { const dx = p.x - q.x, dz = p.z - q.z, d = dx * q.ux + dz * q.uz; if (Math.abs(d) > 1.7 || hyp(dx, dz) > q.w + 2) continue; if (p.y < height(p.x, p.z) + q.h - .5) { const was = (px0 - q.x) * q.ux + (pz0 - q.z) * q.uz, to = (was < 0 ? -1 : 1) * 1.7; p.x += q.ux * (to - d); p.z += q.uz * (to - d); } }
     /* wedged between a cell and the wall: if no direction gives at all, he squeezes out to the nearest open floor */
