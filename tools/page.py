@@ -172,56 +172,76 @@ input[type=range]{width:min(46vw,190px);height:44px;accent-color:var(--mint);fon
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg button{box-shadow:inset 0 0 0 1.5px var(--line);min-height:50px;border-radius:8px;background:var(--deep);padding:4px 5px;font-size:max(11.5px,calc(12px*var(--u)));font-weight:700;line-height:1.2;overflow-wrap:anywhere}
 .seg button[aria-pressed=true]{background:#24324d;color:#fff;box-shadow:inset 0 0 0 3px var(--g)}
-/* case card v2: stage and Ag on top, the case with its clue, then one row per vial, the button where the hand already is */
+/* case card: a patient chart clipped to the card on one side, a rack of the three vials on the other */
 #chart .card{width:min(100%,calc(600px*var(--u)));padding:0;gap:0;overflow:hidden}
-#chart .head{align-items:flex-start;padding:clamp(12px,2vh,18px) clamp(14px,4vw,22px) clamp(8px,1.2vh,12px)}
-#chart .ttl{display:grid;gap:2px;min-width:0}#chart .ttl small{color:var(--soft);font:500 clamp(12px,calc(13px*var(--u)),15px)/1.2 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
-#chart .bank{display:inline-flex;align-items:center;gap:6px;background:var(--deep);border-radius:9px;padding:7px 11px 7px 8px;color:var(--sun);font:700 clamp(15px,calc(16px*var(--u)),19px)/1 "Atkinson Hyperlegible",system-ui,sans-serif;white-space:nowrap;flex:none}#chart .bank svg{width:1.15em;height:1.15em}#chart .bank i{font-style:normal;color:var(--soft);font-weight:700;font-size:.8em}
-#chart .mid{display:grid;grid-template-columns:minmax(0,1fr);padding:clamp(2px,.6vh,6px) clamp(14px,4vw,22px) clamp(14px,2.4vh,20px);gap:clamp(14px,2.2vh,20px)}
+#chart .head{align-items:center;padding:clamp(12px,2vh,18px) clamp(14px,4vw,22px) clamp(10px,1.4vh,14px)}
+#chart .ttl{display:grid;gap:3px;min-width:0}#chart .ttl small{color:var(--soft);font:500 clamp(12px,calc(13px*var(--u)),15px)/1.2 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#chart .bank{display:inline-flex;align-items:center;gap:6px;background:var(--deep);border-radius:9px;padding:7px 11px 7px 8px;color:var(--sun);font:700 clamp(15px,calc(16px*var(--u)),19px)/1 "Atkinson Hyperlegible",system-ui,sans-serif;white-space:nowrap;flex:none}#chart .bank svg{width:1.15em;height:1.15em}#chart .bank i{font-style:normal;color:var(--soft);font-size:.8em}
+#chart .mid{display:grid;grid-template-columns:minmax(0,1fr);padding:clamp(4px,.8vh,8px) clamp(14px,4vw,22px) clamp(14px,2.4vh,20px);gap:clamp(16px,2.4vh,22px)}
 #chart .half{gap:clamp(7px,1.1vh,10px)}#chart h3.s{font-size:clamp(14px,calc(15px*var(--u)),18px)}
-#chart .box{box-shadow:inset 4px 0 0 var(--sun)}
-/* the clue sits under the case it belongs to */
-#chH{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 9px;border-radius:9px;background:#1a2742;box-shadow:inset 0 0 0 2px #3f5e8a;color:#cfe8fb;font:500 clamp(14px,calc(15px*var(--u)),17px)/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.03em}
-#chH svg{width:18px;height:18px;shape-rendering:crispEdges;flex:none}#chH:hover,#chH:focus-visible{background:#22345a;box-shadow:inset 0 0 0 2px #7fc0f0}
-#chX{display:flex;flex-wrap:wrap;gap:6px 7px;font-size:clamp(13px,calc(13.5px*var(--u)),16px);line-height:1.25;padding-top:2px;animation:cxin .22s ease-out}#chX[hidden]{display:none}#chX b{width:100%;color:#7fc0f0;font:500 15px/1.2 "Pixelify Sans",system-ui,sans-serif}#chX span{background:#1a2742;border-radius:7px;padding:5px 9px;font-weight:700}
+/* the chart: pale paper with a clip, dark ink */
+#chart .box{position:relative;background:#ece5d3;color:#1b2232;border-radius:6px;padding:clamp(18px,2.4vh,22px) clamp(13px,3vw,16px) clamp(12px,1.8vh,16px);box-shadow:0 0 0 3px #0d1526,inset 0 -4px 0 #d6ccb3;margin-top:6px}
+#chart .box::before{content:"";position:absolute;left:50%;top:-9px;width:46px;height:14px;margin-left:-23px;background:#8796ae;box-shadow:0 0 0 3px #0d1526,inset 0 -4px 0 #5f6d86;border-radius:3px}
+#chart .box p{color:#1b2232;font-weight:700}
+#chart .who{border-bottom:2px dashed #b9ae94;font-size:clamp(14px,calc(15px*var(--u)),17px)}#chart .who b{font-size:1.06em}#chart .who .dim{color:#5b6476;font-weight:700}
+#chH{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 13px 0 10px;border-radius:8px;background:#1d2b47;box-shadow:0 3px 0 #0d1526;color:#e9eef6;font:500 clamp(14px,calc(15px*var(--u)),17px)/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.03em}
+#chH svg{width:18px;height:18px;shape-rendering:crispEdges;flex:none}#chH:hover,#chH:focus-visible{background:#2a3d63}#chH:active{transform:translateY(2px);box-shadow:0 1px 0 #0d1526}
+#chX{display:flex;flex-wrap:wrap;gap:6px 7px;font-size:clamp(13px,calc(13.5px*var(--u)),16px);line-height:1.25;animation:cxin .22s ease-out}#chX[hidden]{display:none}#chX b{width:100%;color:#7a4d00;font:500 15px/1.2 "Pixelify Sans",system-ui,sans-serif}#chX span{background:#1d2b47;color:#e9eef6;border-radius:7px;padding:5px 9px;font-weight:700}
 @keyframes cxin{from{opacity:0;transform:translateY(4px)}}
 #chart .vhd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}#chart .vhd span{font-size:clamp(12.5px,calc(13px*var(--u)),15px)}
-#chV{display:grid;gap:clamp(8px,1.3vh,12px)}
-/* one vial: its glass shows what it holds, its refill price sits beside its name */
-.vrow{display:grid;gap:clamp(5px,.8vh,7px)}
-.vtop{display:flex;align-items:center;gap:8px;min-width:0}
-.vic{width:15px;height:24px;flex:none;display:block}.vic svg{width:100%;height:100%;shape-rendering:crispEdges;display:block}.vic .lq{fill:var(--g);transition:fill .2s}.vrow.slosh .vic svg{animation:slosh .35s ease-out}
-@keyframes slosh{30%{transform:rotate(-12deg)}65%{transform:rotate(7deg)}}
+/* the rack: three vials side by side, like the three on the gun */
+#chV{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.4vw,10px)}
+.vcol{display:grid;grid-template-rows:auto 1fr;background:var(--deep);border-radius:10px;overflow:hidden}
+.vtop{display:grid;justify-items:center;gap:3px;padding:10px 6px 9px;background:linear-gradient(#0a0f1a,#0a0f1a) bottom/100% 6px no-repeat,#111a2c;text-align:center}
+.vtop .vic{display:block;width:28px;height:56px;margin-bottom:4px}.vic svg{display:block;width:100%;height:100%;shape-rendering:crispEdges;overflow:visible}
+.vic .lq{fill:var(--g);transition:fill .25s;transform-box:fill-box;transform-origin:50% 100%}.vcol.slosh .vic .lq{animation:fillup .45s cubic-bezier(.3,1.4,.5,1)}.vcol.slosh .vic svg{animation:tilt .45s ease-out}
+@keyframes fillup{from{transform:scaleY(.15)}}@keyframes tilt{25%{transform:rotate(-9deg)}60%{transform:rotate(5deg)}}
 .vtop b{font:500 clamp(15px,calc(16px*var(--u)),19px)/1.1 "Pixelify Sans",system-ui,sans-serif;color:var(--paper)}
-.vtop em{font:700 clamp(11.5px,calc(12px*var(--u)),14px)/1 "Atkinson Hyperlegible",system-ui,sans-serif;font-style:normal;color:var(--soft);background:#0d1526;border-radius:5px;padding:4px 6px}
-.vtop .cost{margin-left:auto;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--sun);font:700 clamp(14px,calc(15px*var(--u)),17px)/1 "Atkinson Hyperlegible",system-ui,sans-serif}.vtop .cost svg{width:1.05em;height:1.05em}.vtop .cost small{color:var(--soft);font-size:.82em;font-weight:700}.vtop .cost.short{color:#ff9db0}
-.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.pick{position:relative;display:grid;place-items:center;min-height:clamp(46px,6.6vh,56px);padding:7px 9px;border-radius:9px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line);color:#c3cede;text-align:center;font:700 clamp(12px,3.1vw,calc(14px*var(--u)))/1.18 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-wrap:break-word;hyphens:manual;transition:background .12s,box-shadow .12s,color .12s}
-.pick i{position:absolute;left:6px;top:6px;width:8px;height:8px;background:var(--c)}
-.pick kbd{position:absolute;right:5px;bottom:4px;font:700 10px/1 "Atkinson Hyperlegible",system-ui,sans-serif;color:#7d8ba3;background:none;padding:0}
-.pick u{position:absolute;left:50%;top:-7px;transform:translateX(-50%);white-space:nowrap;text-decoration:none;font:700 10px/1 "Atkinson Hyperlegible",system-ui,sans-serif;color:#0d1526;background:#a3b1c8;border-radius:4px;padding:2px 5px}
-.pick:hover{box-shadow:inset 0 0 0 2px #5b78a3;color:#fff}
-.pick[aria-pressed=true]{background:color-mix(in srgb,var(--c) 24%,#121c31);box-shadow:inset 0 0 0 3px var(--c);color:#fff}
-.pick[aria-pressed=true] i{display:none}
-.pick[aria-pressed=true]::after{content:"";position:absolute;right:6px;top:6px;width:12px;height:12px;background:var(--c);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 3h1v1h1v1h1V4h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3v1H2V6H1V5H0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 3h1v1h1v1h1V4h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3v1H2V6H1V5H0z'/%3E%3C/svg%3E") center/contain no-repeat}
-.pick[aria-pressed=true] kbd{display:none}.pick.pop{animation:pop .18s ease-out}@keyframes pop{from{transform:scale(.94)}}
-#chH kbd{font:700 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;background:#0d1526;color:#a3b1c8;border-radius:4px;padding:3px 5px;margin-left:2px}
-@media (max-width:440px){.vtop em{display:none}}
-body.touch .pick kbd,body.touch #chart kbd{display:none}
-/* the button strip: keys on the left, the button on the right on a wide screen */
+.vtop em{font:700 clamp(11px,calc(11.5px*var(--u)),13px)/1.1 "Atkinson Hyperlegible",system-ui,sans-serif;font-style:normal;color:var(--soft)}
+.vtop .cost{display:inline-flex;align-items:center;gap:4px;margin-top:3px;color:var(--sun);font:700 clamp(15px,calc(16px*var(--u)),18px)/1 "Atkinson Hyperlegible",system-ui,sans-serif}.vtop .cost svg{width:1em;height:1em}.vtop .cost.short{color:#ff9db0}
+.vtop small{color:var(--soft);font:700 clamp(10.5px,calc(11px*var(--u)),12.5px)/1.1 "Atkinson Hyperlegible",system-ui,sans-serif}
+.picks{display:grid;gap:6px;padding:8px 6px 9px;align-content:start}
+.pick{min-height:clamp(44px,6vh,52px);padding:6px 6px;border-radius:8px;background:#1a2540;box-shadow:inset 0 0 0 2px #2b3c5c;color:#a9b6cb;text-align:center;font:700 clamp(11.5px,3vw,calc(14px*var(--u)))/1.15 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-wrap:break-word;hyphens:manual;transition:background .12s,color .12s,box-shadow .12s,transform .08s}
+.pick:hover{color:#fff;box-shadow:inset 0 0 0 2px var(--c)}
+.pick[aria-pressed=true]{background:var(--c);color:#0d1526;box-shadow:inset 0 -4px 0 #0000003d,0 0 0 2px #0d1526}
+.pick:active{transform:translateY(2px)}.pick.pop{animation:pop .2s ease-out}@keyframes pop{from{transform:scale(.92)}}
+/* the button strip */
 #chart .foot{background:#121b2e;border-top:2px solid var(--edge);padding:clamp(10px,1.7vh,16px) clamp(14px,4vw,22px) clamp(13px,2vh,19px);display:flex;align-items:center;justify-content:center;gap:14px}
-#chart .foot .btn{width:min(100%,340px)}#chart .foot .btn kbd{font:700 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;background:#0d152622;border-radius:4px;padding:3px 5px;margin-left:4px;letter-spacing:0}
+#chart .foot .btn{width:min(100%,340px)}
 #chart .keyl{display:none;color:#8796ae;font-size:13px;line-height:1.35}#chart .keyl kbd{font:700 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;background:#0d1526;color:#cfd8e6;border-radius:4px;padding:3px 5px}
-/* side by side whenever the screen is wider than tall */
 @media (min-aspect-ratio:1/1) and (min-width:700px){
- #chart .card{width:min(100%,calc(960px*var(--u)))}
- #chart .mid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(16px,2.4vw,26px);align-items:start}
+ #chart .card{width:min(100%,calc(980px*var(--u)))}
+ #chart .mid{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(18px,2.4vw,28px);align-items:start}
  #chart .foot{justify-content:flex-end}#chart .foot .btn{width:min(48%,340px)}
  body:not(.touch) #chart .keyl{display:block;margin-right:auto}
 }
-@media (min-aspect-ratio:1/1) and (max-height:600px){#chart .head{padding:9px 18px 5px}#chart .foot{padding:8px 16px 11px}#chart .foot .btn{min-height:44px}.pick{min-height:40px}#chart .box p{font-size:14px;line-height:1.32}}
-@media (min-aspect-ratio:1/1) and (max-height:380px){#chart h3.s,#chart .vhd span,#chart .ttl small{display:none}.pick{min-height:34px;font-size:12px}.vic{width:11px;height:18px}#chart .mid{gap:12px}#chV{gap:6px}#chart .foot .btn{min-height:38px}}
+@media (min-aspect-ratio:1/1) and (max-height:620px){#chart .head{padding:9px 18px 6px}#chart .foot{padding:8px 16px 11px}#chart .foot .btn{min-height:44px}.pick{min-height:38px}.vtop{padding:7px 6px 6px}.vtop .vic{width:20px;height:40px}#chart .box p{font-size:14px;line-height:1.32}}
+@media (min-aspect-ratio:1/1) and (max-height:400px){#chart h3.s,#chart .vhd span,#chart .ttl small,.vtop em,.vtop small{display:none}.pick{min-height:32px;font-size:12px}.picks{gap:4px;padding:5px}.vtop .vic{width:14px;height:28px;margin:0}#chart .mid{gap:12px}#chart .foot .btn{min-height:38px}}
 #chart.one .bank{display:none}
+/* lymph node, in the case card's style: the question on the chart paper, answers as tiles, the buttons on their own strip */
+#quiz .card{width:min(100%,calc(600px*var(--u)));padding:0;gap:0;overflow:hidden}
+#quiz .head{align-items:center;padding:clamp(12px,2vh,18px) clamp(14px,4vw,22px) clamp(10px,1.4vh,14px)}
+#quiz .ttl{display:grid;gap:3px}#quiz .ttl small{color:var(--soft);font:500 clamp(12px,calc(13px*var(--u)),15px)/1.2 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#quiz .bank{display:inline-flex;align-items:center;gap:6px;background:var(--deep);border-radius:9px;padding:7px 11px 7px 8px;font:700 clamp(15px,calc(16px*var(--u)),19px)/1 "Atkinson Hyperlegible",system-ui,sans-serif;white-space:nowrap}#quiz .bank svg{width:1.15em;height:1.15em;shape-rendering:crispEdges}#quiz .bank b{color:#fff;font-size:1em!important}#quiz .bank i{font-style:normal;color:var(--soft);font-size:.8em}
+#quiz #qzB{height:8px;border-radius:0;margin:0 clamp(14px,4vw,22px);box-shadow:0 0 0 2px #0d1526}
+#quiz .mid{display:grid;gap:clamp(10px,1.6vh,14px);padding:clamp(18px,2.6vh,24px) clamp(14px,4vw,22px) clamp(14px,2.4vh,20px)}
+#quiz .box{position:relative;background:#ece5d3;border-radius:6px;padding:clamp(18px,2.4vh,22px) clamp(13px,3vw,16px) clamp(13px,1.8vh,16px);box-shadow:0 0 0 3px #0d1526,inset 0 -4px 0 #d6ccb3;margin-top:6px}
+#quiz .box::before{content:"";position:absolute;left:50%;top:-9px;width:46px;height:14px;margin-left:-23px;background:#8796ae;box-shadow:0 0 0 3px #0d1526,inset 0 -4px 0 #5f6d86;border-radius:3px}
+#quiz #qzQ{color:#1b2232;font-weight:700;font-size:clamp(15px,calc(16px*var(--u)),18px);line-height:1.42}
+#quiz #qzO{gap:7px}
+#quiz #qzO button{min-height:clamp(46px,6.4vh,54px);border-radius:8px;background:#1a2540;box-shadow:inset 0 0 0 2px #2b3c5c;color:#d5ddea;padding:10px 14px;font-weight:700;text-align:left;transition:background .12s,box-shadow .12s,transform .08s}
+#quiz #qzO button:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--sun);color:#fff}#quiz #qzO button:active{transform:translateY(2px)}
+#quiz #qzO .ok{background:#35d67c;color:#0d1526;box-shadow:inset 0 -4px 0 #0000003d,0 0 0 2px #0d1526}#quiz #qzO .bad{background:#e07a6e;color:#1f0a05;box-shadow:inset 0 -4px 0 #0000003d,0 0 0 2px #0d1526}#quiz #qzO button:disabled:not(.ok):not(.bad){opacity:.55}
+#quiz .foot{background:#121b2e;border-top:2px solid var(--edge);padding:clamp(10px,1.7vh,16px) clamp(14px,4vw,22px) clamp(13px,2vh,19px);display:grid;justify-items:center;gap:10px}
+#quiz .foot .btn{width:min(100%,340px)}#quiz #qzR{margin:0;text-align:center;max-width:46ch}#quiz #qzR:empty{display:none}
+#qzA{display:grid;justify-items:center;text-align:center;gap:10px;padding:clamp(16px,2.6vh,24px) clamp(16px,5vw,28px) clamp(18px,2.8vh,26px)}
+.qzI{width:64px;height:64px;display:grid;place-items:center;background:#ece5d3;border-radius:10px;box-shadow:0 0 0 3px #0d1526,inset 0 -4px 0 #d6ccb3}.qzI svg{width:38px;height:38px;shape-rendering:crispEdges}
+#qzA .qzT{margin:4px 0 0;font:600 clamp(22px,calc(24px*var(--u)),28px)/1.1 "Pixelify Sans",system-ui,sans-serif;color:#fff}#qzA .dim{max-width:34ch;font-size:clamp(14px,calc(15px*var(--u)),17px);line-height:1.4}
+.qzC{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;width:min(100%,400px)}.qzC .btn{width:100%!important;padding:0 .6em}
+#qzL{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:8px;background:#1d2b47;box-shadow:0 3px 0 #0d1526;color:#cfe8fb;font:500 clamp(14px,calc(15px*var(--u)),17px)/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.03em}#qzL svg{width:12px;height:14px;shape-rendering:crispEdges}#qzL:hover,#qzL:focus-visible{background:#2a3d63}#qzL:active{transform:translateY(2px);box-shadow:0 1px 0 #0d1526}
+#quiz.ask .card{width:min(100%,calc(460px*var(--u)))}
+@media (min-aspect-ratio:1/1) and (min-width:760px){#quiz:not(.ask) .card{width:min(100%,calc(720px*var(--u)))}#quiz #qzO{grid-template-columns:1fr 1fr}}
+@media (min-aspect-ratio:1/1) and (max-height:620px){#quiz .head{padding:9px 18px 6px}#quiz .mid{padding-top:14px}#quiz .foot{padding:8px 16px 11px}#quiz #qzO button{min-height:40px;padding:7px 12px}}
 /* lymph node question */
 #qzB{height:6px;border-radius:9px;background:#2a3a59;overflow:hidden}#qzB i{display:block;height:100%;background:var(--mint);transform-origin:left}#qzB.low i{background:var(--red)}
 #qzQ{font-size:calc(16px*var(--u));line-height:1.45}
@@ -291,8 +311,8 @@ html=f'''<!DOCTYPE html>
 <div id="lost" hidden><p>Your phone paused the graphics. Your progress is saved.</p><button class="btn big" id="lostGo">Reload</button></div>
 <div id="cine" hidden><button class="btn" id="skipIntro">Skip</button></div>
 '''
-html+=modal('chart','<div class="head"><div class="ttl"><small id="chN"></small><h2 id="chT"></h2></div><span class="bank" id="chAg" title="Antigen (Ag) you have to spend"></span></div><div class="mid" id="chB"><div class="half case"><h3 class="s">The case</h3><div class="box"><div class="who"><b id="chP"></b><span class="dim" id="chA"></span></div><p id="chC"></p><button id="chH"><svg viewBox="0 0 9 9" aria-hidden="true"><path fill="#7fc0f0" d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1zm0 2v3h3V2z"/><path fill="#f0c674" d="M6 6h1v1h1v1h1v1H8V8H7V7H6z"/></svg>Who&#39;s in this stage?<kbd>H</kbd></button><div id="chX" hidden></div></div></div><div class="half"><div class="vhd"><h3 class="s">Fill your vials</h3><span class="dim">Pick one drug for each</span></div><div id="chV"></div></div></div><div class="foot"><span class="keyl"><kbd>1</kbd> to <kbd>9</kbd> pick, <kbd>H</kbd> clue, <kbd>Enter</kbd> load</span><button class="btn big" id="chGo">Load vials</button></div>')
-html+=modal('quiz','<div class="head"><h2>Lymph node</h2><b class="n" id="qzN" style="font-size:calc(20px*var(--u))"></b></div><div id="qzB"><i></i></div><div class="mid" id="qzS"><p id="qzQ"></p><div id="qzO"></div></div><p id="qzR" role="status"></p><button class="btn big" id="qzGo" hidden>Continue</button>')
+html+=modal('chart','<div class="head"><div class="ttl"><small id="chN"></small><h2 id="chT"></h2></div><span class="bank" id="chAg" title="Antigen (Ag) you have to spend"></span></div><div class="mid" id="chB"><div class="half case"><h3 class="s">The case</h3><div class="box"><div class="who"><b id="chP"></b><span class="dim" id="chA"></span></div><p id="chC"></p><button id="chH"><svg viewBox="0 0 9 9" aria-hidden="true"><path fill="#7fc0f0" d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1zm0 2v3h3V2z"/><path fill="#f0c674" d="M6 6h1v1h1v1h1v1H8V8H7V7H6z"/></svg>Who&#39;s in this stage?</button><div id="chX" hidden></div></div></div><div class="half"><div class="vhd"><h3 class="s">Fill your vials</h3><span class="dim">Tap a drug to fill each vial</span></div><div id="chV"></div></div></div><div class="foot"><span class="keyl"><kbd>1</kbd> to <kbd>9</kbd> pick, <kbd>H</kbd> clue, <kbd>Enter</kbd> load</span><button class="btn big" id="chGo">Load vials</button></div>')
+html+=modal('quiz','<div class="head"><div class="ttl"><small>Answer to heal</small><h2>Lymph node</h2></div><span class="bank" id="qzT"><svg viewBox="0 0 9 9" aria-hidden="true"><path fill="#0d1526" d="M2 0h5v1h1v1h1v5H8v1H7v1H2V8H1V7H0V2h1V1h1z"/><path fill="#e9eef6" d="M2 1h5v1h1v5H7v1H2V7H1V2h1z"/><path fill="#0d1526" d="M4 2h1v3h2v1H4z"/></svg><b class="n" id="qzN"></b><i>s</i></span></div><div id="qzB"><i></i></div><div id="qzA" hidden><div class="qzI"><svg viewBox="0 0 9 9" aria-hidden="true"><path fill="#0d1526" d="M3 0h3v3h3v3H6v3H3V6H0V3h3z"/><path fill="#35d67c" d="M4 1h1v3h3v1H5v3H4V5H1V4h3z"/></svg></div><p class="qzT">Heal here?</p><p class="dim">Answer one question to restore your Immunity. Wrong, or out of time, and this node shuts for 30 seconds.</p></div><div class="mid" id="qzS"><div class="box"><p id="qzQ"></p></div><div id="qzO"></div></div><div class="foot"><p id="qzR" role="status"></p><div class="qzC" id="qzAC" hidden><button class="btn big" id="qzY">Heal now</button><button class="btn" id="qzNo">Not now</button></div><button class="btn big" id="qzGo" hidden>Continue</button><button id="qzL"><svg viewBox="0 0 7 8" aria-hidden="true"><path fill="currentColor" d="M1 0h5v8H5V7H4V6H3v1H2v1H1z"/></svg>Save heal for later</button></div>')
 html+=modal('drilled','<h2 id="drT"></h2><p class="dim" id="drP"></p><button class="btn big" id="drPlay">Start playing</button><div class="grid2"><button class="btn" id="drAgain">Again</button><button class="btn" id="drMenu">Main menu</button></div>',' s mid1')
 html+='''<div id="fall" hidden aria-live="assertive"><div class="band"><b>SEPTIC SHOCK</b></div></div>
 <section class="screen modal" id="mode" hidden><div class="card s"><h2 id="modeT">HOW WILL YOU PLAY?</h2><button class="opt f" id="mFull"><b><svg viewBox="0 0 11 9" style="aspect-ratio:11/9" aria-hidden="true"><path fill-rule="evenodd" d="M1 0h3v1h1v1h1V1h1V0h3v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V4H0V1h1zM5 3v1H4v1h1v1h1V5h1V4H6V3z"/></svg>FULL CODE</b><span>Get revived whenever you go down. Clear the most, revive the least.</span><i id="mFullG" hidden></i></button><button class="opt o" id="mOne"><b><svg viewBox="0 0 22 9" style="aspect-ratio:22/9" aria-hidden="true"><path fill-rule="evenodd" d="M0 1h1v7H0zM1 4h3v1H1zM4 0h1v9H4zM5 1h10v1H5zM5 7h10v1H5zM15 1h1v7h-1zM8 3h6v3H8zM16 3h2v3h-2zM18 4h4v1h-4z"/></svg>ONE SHOT</b><span>One down ends the run. Reach as deep as you can.</span><i id="mOneG" hidden></i></button><div class="mrowB"><button class="btn" id="mNew" hidden>New game</button><button class="btn" data-close>Close</button></div></div></section>
