@@ -264,6 +264,7 @@ class Sim {
     this.en = []; this.shots = []; this.foe = []; this.pud = []; this.orbs = []; this.rings = []; this.haz = [];
     this.stats = { time: 0, fired: 0, hit: 0, blocked: 0, crit: 0, dodge: 0, kills: 0, right: 0, downs: 0, earned: 0, hurt: 0 };
     this.p = { x: 0, y: 0, z: -312, vx: 0, vy: 0, vz: 0, yaw: Math.PI, pitch: 0, hp: 100, max: 100, sh: 0, shMax: 0, gun: 0, drug: 0, cd: 0, rel: 0, spin: 0, ammo: DRUGS.map(g => g.start), mag: GUNS.map(g => g.mag), focus: 100, fcd: 0, fcm: 1, dash: 0, dashCd: 0, dx: 0, dz: 0, inv: 1, ground: true, air: 0 };
+    this.stg = null; this.back = [];
     this.p.y = height(0, -312); this.atp = 0; this.up = {}; this.own = [true, false, false, false, false]; this.noz = 'std'; this.ownNoz = { std: true }; this.slow = 0; this.style = 0; this.lastDrug = -1; this.roam = 9; this.swarm = 5; this.sip = {}; this.thrown = 0; this.bombs = []; Object.assign(this.p, { bomb: -1, bt: 0, bw: 0, bcd: 0 }); this.over = null; this.boss = null; this.mini = null; this.minis = {}; this.mhp = {}; this.ripe = []; this.home = { x: 0, z: -312 }; this.kept = []; this.seen = {}; this.used = []; this.healing = false; this.volley = 0; this.grace = 6; this.gap = 0; this.lock = {}; this.ask = -1; this.askOff = -1; this.charts = []; this.kz = save && save.kz ? save.kz.slice() : save && save.done ? REG.map(() => 99) : REG.map(() => 0); this.sealT = 0; this.abuse = 0; this.harmT = 0; this.told = []; /* drugs he has been warned about this run */ this.pt = this.o.pt || ['none', 'pcn', 'qt'][Math.floor(rng(this.o.seed + 77)() * 3)]; (save && save.load || [0, 0, 0]).slice(0, 3).forEach((k, i) => setLoad(i, k));
     this.col = COLS.map(c => ({ ...c, y: height(c.x, c.z), left: c.max, cd: 0, out: 0, n: 0 }));
     this.one = !!(save && save.one); if (save) { this.atp = save.atp; this.p.ammo = DRUGS.map((d, i) => save.ammo[i] || 0); this.minis = { ...save.minis }; this.ripe = (save.ripe || []).slice(); this.mhp = { ...save.mhp }; for (const i in this.minis) if (!this.ripe.includes(MINI[i].l)) this.dropLetter(+i); /* won but not yet picked up */ this.up = { ...save.up }; this.own = save.own.slice(); this.noz = save.noz; this.ownNoz = { ...save.ownNoz }; this.p.gun = save.gun; this.home = { ...save.home }; if (!save.m) { const [x, z] = warp(this.home.x, this.home.z); this.home.x = x; this.home.z = z; } this.seen = { ...save.seen }; this.told = (save.told || []).slice(); this.used = (save.used || []).slice(); this.kept = (save.kept || SHOPS.map((q, i) => i).filter(i => this.used.includes(i) || this.home.shop && hyp(SHOPS[i].x - this.home.x, SHOPS[i].z - this.home.z) < 1)).slice(); this.pt = save.pt || this.pt; this.charts = (save.charts || []).slice(); this.col.forEach(c => { if (save.done.includes(c.id)) c.left = 0; else if (save.lf && save.lf[c.id] > 0) c.left = Math.min(c.max, save.lf[c.id]); }); Object.assign(this.stats, save.stats); this.p.max = 100 + (this.up.suit ? 30 : 0); this.p.hp = this.p.max; this.sip = { ...save.sip }; (save.bag || []).forEach((n, i) => { this.atp += n * BOMBS[i].cost; }); /* bags bought under the old rules are refunded */ this.p.shMax = SHIELD[this.up.shield || 0]; this.p.sh = Math.min(this.p.shMax, save.sh || 0); this.toHome(); }
@@ -333,11 +334,31 @@ class Sim {
   spawn(kind, x, z, extra) {
     const K = KINDS[kind]; this.seen[kind] = 1; const hides = { pneumo: .7, hflu: .55, staph: .55, mssa: .4, kleb: .3, esbl: .3 }[kind] || 0;
     const e = { id: this.id++, kind, r: K.r, hp: K.hp, max: K.hp, x, z, y: height(x, z), vx: 0, vz: 0, a: this.rnd() * TAU, t: this.rnd() * 9, st: 'rise', tm: .7, cd: 1 + this.rnd() * 1.5, slow: 0, flash: 0, dir: this.rnd() < .5 ? 1 : -1, h: 0, vh: 0, run: this.rnd() * TAU, hop: 1 + this.rnd() * 2, dodge: 0, chase: 0, shoot: this.rnd() < ({ pertussis: .45, myco: .55, pneumo: .4, staph: .5, mssa: .2 }[kind] || 0), hide: this.rnd() < hides ? 1 + this.rnd() * 2 : 0, ...extra };
-    this.en.push(e); this.emit('spawn', { x, y: e.y, z, kind }); return e;
+    e.dp = this.stageAt(x, z); this.en.push(e); this.emit('spawn', { x, y: e.y, z, kind }); return e;
+  }
+  /* the stage a place belongs to. Until a stage has begun, the bit of floor in front of its barrier still counts as the one before */
+  stageAt(x, z) {
+    const i = zone(x, z), k = REG[i].kind, D = deep(i); if (this.charts.includes(k)) return D;
+    for (const q of SEALS) if (REG[q.b].kind === k && hyp(x - q.x, z - q.z) < q.w / 2 + q.gap && (x - q.x) * Math.sin(q.yaw) + (z - q.z) * Math.cos(q.yaw) < .4) return deep(q.a);
+    return D;
+  }
+  /* no microbe leaves the stage it came from. It turns back at the line */
+  keep(e, x, z) { if (e.boss || this.stageAt(e.x, e.z) === e.dp) return; if (this.stageAt(x, z) !== e.dp) { e.lost = true; return; } e.x = x; e.z = z; e.vx *= -.3; e.vz *= -.3; if (e.chase > 0) { e.chase = 0; e.cd = 1 + this.rnd(); } }
+  /* microbes left behind in another stage. They stay where they are, harmless, and wait for him to come back */
+  held(e) { return e.dp !== this.stg && !e.boss && e !== this.mini; }
+  active() { let n = 0; for (const e of this.en) if (!e.dead && !this.held(e)) n++; return n; }
+  moveOn(d) {
+    const from = this.stg; this.stg = d; if (from == null) return;
+    for (const e of this.en) if (!e.boss && e !== this.mini) { e.chase = 0; e.cover = null; e.hid = false; e.come = 0; e.volley = 0; e.cd = Math.max(e.cd, 1.2); if (e.dp !== d && e.st !== 'rise' && e.st !== 'stun') e.st = 'walk'; }
+    if (!this.mini && !this.boss) this.foe = []; /* nothing fired in one stage lands in the next */
+  }
+  /* those far behind are set aside, so they cost nothing until he is near again */
+  park() {
+    const p = this.p; this.back = this.back.filter(e => { const d = hyp(e.x - p.x, e.z - p.z); if (d < 44) { this.en.push(e); return false; } if (e.dp === this.stg) { this.drop(e); return false; } return true; });
   }
   cy(e) { return e.y + e.r * (e.kind === 'myco' ? 1.5 : KINDS[e.kind].virus ? 1.8 : e.r < .8 ? 1.4 : 1); }
   /* nearest body cell big enough to hide behind */
-  coverFor(e) { let b = null, bd = 15; for (const q of SOLIDS) { if (q.r < 1.2 || q.h < e.r * 1.5 || q.type === 'mac' || q.type === 'raft' || q.type === 'hub') continue; const d = hyp(q.x - e.x, q.z - e.z) + (q.id === e.lastCover ? 6 : 0); if (d < bd && !this.en.some(o => o !== e && o.cover === q)) { bd = d; b = q; } } return b; }
+  coverFor(e) { let b = null, bd = 15; for (const q of SOLIDS) { if (q.r < 1.2 || q.h < e.r * 1.5 || q.type === 'mac' || q.type === 'raft' || q.type === 'hub') continue; const d = hyp(q.x - e.x, q.z - e.z) + (q.id === e.lastCover ? 6 : 0); if (d < bd && !this.en.some(o => o !== e && o.cover === q) && this.stageAt(q.x, q.z) === e.dp) { bd = d; b = q; } } return b; }
   /* where the glowing drug target sits on each microbe */
   weak(e) {
     const c = this.cy(e), A = SWIM[e.kind] && e.kind !== 'hflu' && e.ha != null ? e.ha : e.a, s = Math.sin(A), k = Math.cos(A);
@@ -378,7 +399,7 @@ class Sim {
     const K = KINDS[e.kind], id = drug < 0 ? '' : DRUGS[drug].id, right = this.first(e.kind).includes(id); e.dead = true; this.drop(e); this.stats.kills++; if (right) this.stats.right++; this.addStyle(8 + (this.lastDrug !== drug ? 7 : 0)); this.lastDrug = drug;
     const y = this.cy(e); this.emit('kill', { x: e.x, y, z: e.z, kind: e.kind, crit, right }); if (!e.boss) this.reward(K.atp * (crit ? 1.25 : 1) * (right ? 2 : 1), e.x, y, e.z);
     if (K.mini) { this.minis[e.lobe] = 1; delete this.mhp[e.lobe]; this.mini = null; this.en.forEach(o => { if (o !== e && !o.dead) { o.dead = true; this.drop(o); this.emit('fade', { kind: o.kind, x: o.x, y: this.cy(o), z: o.z }); } }); this.foe = []; this.rings = []; this.dropLetter(e.lobe, e.x, e.z); this.emit('miniDown', { a: e.lobe, l: MINI[e.lobe].l, both: this.upper() && e.lobe % 2 === 0 }); return; }
-    if (!K.virus && !e.boss) { const r = e.col != null ? this.col[e.col].a : this.zone || 0, shut = !this.passed(r); this.kz[r] = (this.kz[r] || 0) + 1; if (shut && this.passed(r)) this.emit('pass', { a: r }); }
+    if (!K.virus && !e.boss) { const r = e.col != null ? this.col[e.col].a : zone(e.x, e.z), shut = !this.passed(r); this.kz[r] = (this.kz[r] || 0) + 1; if (shut && this.passed(r)) this.emit('pass', { a: r }); }
     /* spend reserve where a narrower drug would do, and the survivors learn to resist it */
     if (drug === 2 && !right && !e.boss && ++this.abuse % 2 === 0) { const l = this.en.filter(o => !o.dead && !o.boss && !KINDS[o.kind].virus && !o.res && !this.first(o.kind).includes(id)).sort((a, b) => hyp(a.x - e.x, a.z - e.z) - hyp(b.x - e.x, b.z - e.z)).slice(0, 2); for (const o of l) o.res = id; if (e.col != null) this.col[e.col].res = id; this.emit('resist', { drug, n: l.length }); }
     if (e.boss) { this.en.forEach(o => { if (o !== e && !o.dead) { o.dead = true; this.emit('kill', { x: o.x, y: this.cy(o), z: o.z, kind: o.kind }); } }); this.foe = []; this.over = 'win'; this.emit('win', {}); return; }
@@ -469,6 +490,9 @@ class Sim {
     if (p.on && p.ground) { p.x += p.on.dx; p.z += p.on.dz; } /* a drifting cell carries him along */
     const px0 = p.x, pz0 = p.z; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const px1 = p.x, pz1 = p.z; this.collide(p, .5, true); this.solid(p); if (sdf(p.x, p.z) > -.4) { p.x = px0; p.z = pz0; }
     for (const q of OB.ridges) { const dx = p.x - q.x, dz = p.z - q.z, d = dx * q.ux + dz * q.uz; if (Math.abs(d) > 1.7 || hyp(dx, dz) > q.w + 2) continue; if (p.y < height(p.x, p.z) + q.h - .5) { const was = (px0 - q.x) * q.ux + (pz0 - q.z) * q.uz, to = (was < 0 ? -1 : 1) * 1.7; p.x += q.ux * (to - d); p.z += q.uz * (to - d); } }
+    /* wedged between a cell and the wall: if no direction gives at all, he squeezes out to the nearest open floor */
+    if (this.free) { const f = this.free, dx = f.x - p.x, dz = f.z - p.z, l = hyp(dx, dz), v = 5 * dt; if (l <= v || (f.t -= dt) < 0) { p.x = f.x; p.z = f.z; this.free = null; } else { p.x = px0 + (f.x - px0) / l * v; p.z = pz0 + (f.z - pz0) / l * v; } p.vx = p.vz = 0; }
+    else { const J = this.jam = this.jam || { x: p.x, z: p.z, t: 0 }; if (hyp(wx, wz) <= .1 || hyp(p.x - J.x, p.z - J.z) > .8) { J.x = p.x; J.z = p.z; J.t = 0; } else if ((J.t += dt) > .7) { J.t = 0; if (!this.over && this.pinned(p)) this.free = this.opening(p); } }
     /* whatever stopped him also takes away the speed he had into it, so he slides along walls instead of shuddering */
     { const cx = p.x - px1, cz = p.z - pz1, l = hyp(cx, cz); if (l > 1e-4) { const vn = (p.vx * cx + p.vz * cz) / l; if (vn < 0) { p.vx -= vn * cx / l; p.vz -= vn * cz / l; } } }
     /* the way onward stays plugged until this stage has had enough killed in it */
@@ -515,6 +539,18 @@ class Sim {
       for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const t = SOLID.get((cz + j + 2000) * 4000 + cx + i + 2000); if (!t || up > t - .9) continue; const dx = p.x - (cx + i) / 2, dz = p.z - (cz + j) / 2, d = hyp(dx, dz), m = .72; if (d < m && d > 1e-4) { p.x += dx / d * (m - d); p.z += dz / d * (m - d); hit = true; } }
       for (const c of this.col) if (c.left) { const dx = p.x - c.x, dz = p.z - c.z, d = hyp(dx, dz), m = 2.35; if (d < m && d > 1e-4 && p.y < c.y + .9) { p.x += dx / d * (m - d); p.z += dz / d * (m - d); hit = true; } }
       if (!hit) break; this.collide(p, .5, true); }
+  }
+  /* where a small step from here ends up */
+  nudge(p, x, z) { const q = { x, z, y: p.y }; this.collide(q, .5, true); this.solid(q); return sdf(q.x, q.z) > -.4 ? { x: p.x, z: p.z, y: p.y } : q; }
+  /* true when no path of small steps leads more than two units away. Tries the farthest place reached first, so open floor answers at once */
+  pinned(p) {
+    const seen = new Set(), key = q => Math.round(q.x * 4) * 1e4 + Math.round(q.z * 4), open = [{ x: p.x, z: p.z, y: p.y, d: 0 }]; seen.add(key(p));
+    for (let n = 0; open.length && n < 90; n++) { let b = 0; for (let i = 1; i < open.length; i++) if (open[i].d > open[b].d) b = i; const q = open.splice(b, 1)[0];
+      for (let k = 0; k < 8; k++) { const a = k * TAU / 8, m = this.nudge(q, q.x + Math.sin(a) * .25, q.z + Math.cos(a) * .25), d = hyp(m.x - p.x, m.z - p.z); if (d > 2) return false; const id = key(m); if (!seen.has(id)) { seen.add(id); open.push({ x: m.x, z: m.z, y: p.y, d }); } } }
+    return true;
+  }
+  opening(p) {
+    const d0 = this.stageAt(p.x, p.z); for (let r = .5; r < 6; r += .25) for (let k = 0; k < 16; k++) { const a = k * TAU / 16, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (sdf(x, z) > -.8 || this.stageAt(x, z) !== d0) continue; const q = { x, z, y: height(x, z) }, n = this.nudge(q, x, z); if (hyp(n.x - x, n.z - z) < .02 && !this.pinned(q)) return { x, z, t: 2 }; } return null;
   }
   dir(yaw, pitch) { const c = Math.cos(pitch); return { x: -Math.sin(yaw) * c, y: Math.sin(pitch), z: -Math.cos(yaw) * c }; }
   /* enemy nearest the crosshair, as an angle */
@@ -607,18 +643,18 @@ class Sim {
       e.t += dt; e.t0 = (e.t0 || 0) + dt; e.mad = Math.max(0, (e.mad || 0) - dt); e.flash = Math.max(0, e.flash - dt); e.slow = Math.max(0, e.slow - dt); e.cd -= dt * os / (e.boss ? 1 : calm); if (!e.boss && e.cd <= 0 && this.volley > 0) e.cd = .15 + this.rnd() * .35; e.tm -= dt;
       const K = KINDS[e.kind], sl = (e.slow > 0 && !K.boss ? .5 : 1) * (e.mad > 0 ? 1.35 : 1) * os, dx = p.x - e.x, dz = p.z - e.z, d = hyp(dx, dz) || 1, ux = dx / d, uz = dz / d, face = Math.atan2(dx, dz);
       const turn = (r) => { let q = ((face - e.a + Math.PI) % TAU + TAU) % TAU - Math.PI; e.a += q * (1 - Math.exp(-r * dt)); };
-      let tx = 0, tz = 0;
+      let tx = 0, tz = 0; const rest = this.o.passive || this.held(e);
       if (e.st === 'rise') { if (e.tm <= 0) e.st = 'walk'; e.vx = e.vz = 0; e.y = ground(e.x, e.z); turn(9); continue; }
       if (e.sat) { e.vx = e.vz = 0; e.y = ground(e.x, e.z); e.a += dt * .4; continue; } if (e.boss && !this.over) { this.tb(e, dt, os, d, ux, uz, turn); continue; }
-      if (this.over) { e.vx = e.vz = 0; continue; } if (this.o.passive) e.cd = Math.max(e.cd, .8);
+      if (this.over) { e.vx = e.vz = 0; continue; } if (rest) e.cd = Math.max(e.cd, .8);
       /* hiding since the opening scene: stays put, then edges out from behind its cover */
       if (e.wait != null) { if (d < 6 || e.hp < e.max) e.wait = 0; e.wait -= dt; e.vx = e.vz = 0; e.a = face; if (e.wait > 0) continue; e.wait = null; e.come = 4; }
-      if (e.come > 0) { e.come -= dt; if (d < 9) e.come = 0; const q = 1 - Math.exp(-4 * dt); e.vx += ((ux - uz * e.dir * .9) * 3.6 * os - e.vx) * q; e.vz += ((uz + ux * e.dir * .9) * 3.6 * os - e.vz) * q; e.x += e.vx * dt; e.z += e.vz * dt; this.collide(e, e.r); e.y = ground(e.x, e.z); e.cd = Math.max(e.cd, .9); turn(6); continue; }
+      if (e.come > 0) { e.come -= dt; if (d < 9) e.come = 0; const q = 1 - Math.exp(-4 * dt); e.vx += ((ux - uz * e.dir * .9) * 3.6 * os - e.vx) * q; e.vz += ((uz + ux * e.dir * .9) * 3.6 * os - e.vz) * q; const ox = e.x, oz = e.z; e.x += e.vx * dt; e.z += e.vz * dt; this.collide(e, e.r); this.keep(e, ox, oz); e.y = ground(e.x, e.z); e.cd = Math.max(e.cd, .9); turn(6); continue; }
       /* height: hops, leaps and flight */
       if (KINDS[e.kind].virus) { const low = d < 7 && Math.sin(e.t * 1.7) > -.2; e.h += ((low ? .5 : 2.6 + Math.sin(e.t * 1.9 + e.id) * 1.1) - e.h) * (1 - Math.exp(-2.6 * dt)); }
-      else if (e.h > 0 || e.vh > 0) { e.vh -= 22 * dt; e.h += e.vh * dt; if (e.h <= 0) { e.h = 0; e.vh = 0; if (e.st === 'leap') { e.st = 'walk'; if (e.kind === 'staph' || K.mini) this.emit('thud', { x: e.x, y: e.y, z: e.z }); if (d < e.r + (K.mini ? 3 : 1.5) && p.y - height(e.x, e.z) < 1.4) this.hurt(K.mini ? 16 : e.kind === 'staph' ? 13 : 8, e.x, e.z); } } }
+      else if (e.h > 0 || e.vh > 0) { e.vh -= 22 * dt; e.h += e.vh * dt; if (e.h <= 0) { e.h = 0; e.vh = 0; if (e.st === 'leap') { e.st = 'walk'; if (e.kind === 'staph' || K.mini) this.emit('thud', { x: e.x, y: e.y, z: e.z }); if (!rest && d < e.r + (K.mini ? 3 : 1.5) && p.y - height(e.x, e.z) < 1.4) this.hurt(K.mini ? 16 : e.kind === 'staph' ? 13 : 8, e.x, e.z); } } }
       if (e.st === 'leap') { e.t += 0; }
-      if (e.st === 'walk' && !e.boss && !KINDS[e.kind].virus && !this.o.passive && d < e.r + .95 && Math.abs(p.y - e.y - e.h) < e.r * 1.7 && this.hurt({ kleb: 11, esbl: 12, staph: 11, mssa: 9, pneumo: 9, pseudo: 10, mtb: 9, mrsaB: 14, pseudoB: 13, aspB: 14, legioB: 14 }[e.kind] || 7, e.x, e.z)) { e.st = 'stun'; e.tm = .7; e.chase = 0; e.x -= ux * .8; e.z -= uz * .8; continue; }
+      if (e.st === 'walk' && !e.boss && !KINDS[e.kind].virus && !rest && d < e.r + .95 && Math.abs(p.y - e.y - e.h) < e.r * 1.7 && this.hurt({ kleb: 11, esbl: 12, staph: 11, mssa: 9, pneumo: 9, pseudo: 10, mtb: 9, mrsaB: 14, pseudoB: 13, aspB: 14, legioB: 14 }[e.kind] || 7, e.x, e.z)) { e.st = 'stun'; e.tm = .7; e.chase = 0; e.x -= ux * .8; e.z -= uz * .8; continue; }
       /* the toughest ones read your shots and sidestep; azithromycin's drag or a stun stops them */
       e.dodge -= dt; if (e.kind === 'staph' && e.dodge <= 0 && e.st === 'walk' && e.h === 0 && !e.slow) for (const q of this.shots) { const rx = e.x - q.x, rz = e.z - q.z, v = hyp(q.vx, q.vz) || 1, along = (rx * q.vx + rz * q.vz) / v, off = Math.abs(rx * q.vz - rz * q.vx) / v; if (along > 0 && along < 14 && off < e.r + .8) { e.dodge = (e.boss ? 3.4 : 1.5) + this.rnd(); if (this.rnd() < .75) { const k = (rx * q.vz - rz * q.vx) > 0 ? 1 : -1; e.st = 'dodge'; e.tm = e.boss ? .3 : .24; const sp = e.boss ? 13 : 17; e.vx = q.vz / v * k * sp; e.vz = -q.vx / v * k * sp; e.vh = 2.6; e.h = .01; this.emit('evade', { x: e.x, y: e.y, z: e.z }); } break; } }
       if (e.st === 'dodge') { if (e.tm <= 0) { e.st = 'walk'; e.vx *= .3; e.vz *= .3; } }
@@ -634,14 +670,14 @@ class Sim {
       } else {
         turn(6); let sp = K.speed * sl; const see = d < 46; e.hop -= dt * os / (e.kind === 'gas' || e.kind === 'staph' ? calm : 1); let busyHide = false;
         /* hiders wait behind a cell, step out to attack, then slip back */
-        const melee = rush[e.kind] && !e.shoot && !this.o.passive;
+        const melee = rush[e.kind] && !e.shoot && !rest;
         /* most microbes hurt only by touch: they rush in, bounce off, then circle before trying again */
         if (melee && !(e.chase > 0) && e.cd <= 0 && d < (first ? 20 : 30) && !e.hid && chasing < most) { e.chase = 4.5; chasing++; e.cover = null; e.seek = 6; }
-        if (e.hide > 0 && !this.o.passive && !(e.chase > 0)) { if (!e.cover && (e.seek = (e.seek || 0) - dt) <= 0) { e.seek = 1.2; e.cover = this.coverFor(e); if (e.cover) { e.out = 0; e.lurk = 1.4 + this.rnd() * 2.2; } }
+        if (e.hide > 0 && !rest && !(e.chase > 0)) { if (!e.cover && (e.seek = (e.seek || 0) - dt) <= 0) { e.seek = 1.2; e.cover = this.coverFor(e); if (e.cover) { e.out = 0; e.lurk = 1.4 + this.rnd() * 2.2; } }
           if (e.cover) { const c = e.cover, ax = c.x - p.x, az = c.z - p.z, al = hyp(ax, az) || 1; if (d < 6.5 || al > 34) { e.cover = null; e.seek = 5; } else { e.lurk -= dt; if (e.lurk <= 0) { e.out = !e.out; e.lurk = e.out ? 1.7 + this.rnd() : 1.6 + this.rnd() * 2; if (e.out) e.cd = Math.min(e.cd, .45); }
             const px = e.out ? -az / al * e.dir : ax / al, pz = e.out ? ax / al * e.dir : az / al, gx = c.x + px * (c.r + e.r + .5) - e.x, gz = c.z + pz * (c.r + e.r + .5) - e.z, gl = hyp(gx, gz); busyHide = !e.out || gl > 1.2; e.hid = !e.out && gl < 1.5; if (busyHide) { tx = gl > .3 ? gx / gl : 0; tz = gl > .3 ? gz / gl : 0; sp *= 1.35; if (!e.out) e.cd = Math.max(e.cd, .4); } } } else e.hid = false; }
         if (busyHide) { /* already decided where to go */ }
-        else if (this.o.passive) { tx = -uz * e.dir * .35; tz = ux * e.dir * .35; if (this.rnd() < dt * .4) e.dir *= -1; }
+        else if (rest) { tx = -uz * e.dir * .35; tz = ux * e.dir * .35; if (this.rnd() < dt * .4) e.dir *= -1; }
         else if (K.mini) { /* each keeps its own distance and has three moves it cycles through. Below half they come faster */
           const hot = e.hp < e.max * .5, far = { mrsaB: 11, pseudoB: 15, aspB: 13, legioB: 12 }[e.kind], w = d > far + 3 ? 1 : d < far - 4 ? -.8 : 0, side = e.kind === 'pseudoB' ? 1.1 : .5; if (this.rnd() < dt * .3) e.dir *= -1; tx = ux * w - uz * e.dir * side; tz = uz * w + ux * e.dir * side;
           if (e.volley > 0 && (e.vt -= dt) <= 0) { e.vt = .17; e.volley--; this.bolt(e, 19); }
@@ -662,12 +698,13 @@ class Sim {
         let grip = 5; if (TWITCH[e.kind]) { e.tw = (e.t * 1.7 + e.id * .37) % 1; sp *= e.tw < .45 ? .2 : 1.65; grip = 14; }
         const l = Math.max(1, hyp(tx, tz)), q = 1 - Math.exp(-grip * dt); e.vx += (tx / l * sp - e.vx) * q; e.vz += (tz / l * sp - e.vz) * q;
         if (!TWITCH[e.kind] && !SWIM[e.kind] && !e.boss && !K.mini) { const j = 15 * Math.sqrt(dt); e.vx += (this.rnd() - .5) * j; e.vz += (this.rnd() - .5) * j; }
-        if (!KINDS[e.kind].virus && d < e.r + .8 && p.y - e.y < e.r * 2) this.hurt(8, e.x, e.z);
+        if (!rest && !KINDS[e.kind].virus && d < e.r + .8 && p.y - e.y < e.r * 2) this.hurt(8, e.x, e.z);
       }
       if (SWIM[e.kind]) { const go = hyp(e.vx, e.vz) > .7, to = go ? Math.atan2(-e.vz, e.vx) : e.ha || 0; let g = to - (e.ha == null ? to : e.ha); g -= TAU * Math.round(g / TAU); e.ha = to - g * Math.exp(-9 * dt); }
       e.lx = e.x; e.lz = e.z; e.x += e.vx * dt; e.z += e.vz * dt;
       if (e.st === 'leap') { this.collide(e, e.r, true); const c = ceil(e.x, e.z); if (this.cy(e) + e.r > c - .3) { e.vh = Math.min(0, e.vh); } }
       if (e.st !== 'charge') { if (e.st !== 'leap') this.collide(e, e.r); for (const o of this.en) if (o !== e) { const ax = e.x - o.x, az = e.z - o.z, ad = hyp(ax, az), m = e.r + o.r + (e.st === 'walk' ? 1.5 : 0); if (ad < m && ad > 0 && !K.boss && !K.mini) { e.x += ax / ad * (m - ad) * .5; e.z += az / ad * (m - ad) * .5; } } }
+      this.keep(e, e.lx, e.lz);
       e.y = ground(e.x, e.z) + e.h;
     }
   }
@@ -760,25 +797,25 @@ class Sim {
   director(dt) {
     /* a stage begins the moment he is through the barrier */
     { const p = this.p, i = zone(p.x, p.z), k = REG[i].kind; this.near = null; if (!this.o.passive && !this.over && !this.charts.includes(k)) { let on = true; for (const q of [...SEALS, ...LOCKS]) if ((q.lock ? !this.upper() && zone(p.x, p.z) === q.b : REG[q.b].kind === k) && hyp(p.x - q.x, p.z - q.z) < 26 && (p.x - q.x) * Math.sin(q.yaw) + (p.z - q.z) * Math.cos(q.yaw) < .4) on = false; if (on) { this.charts.push(k); this.emit('chart', { area: k }); } else this.near = i; } }
-    if (this.over || this.o.passive) { this.zone = zone(this.p.x, this.p.z); return; } const p = this.p, z = this.zone, n = this.en.length;
-    if (!this.boss && this.gateOpen() && p.z > EXIT.z + 2.3) { this.en.forEach(e => { e.dead = true; this.drop(e); }); this.en = []; this.shut = true; this.foe = []; this.pud = []; /* the doors close at his heels, and it rises out of the fluid. The scene runs on tm */ this.boss = this.spawn('boss', N.abs.x, 567, { boss: true, tm: this.o.scene ? 14.4 : .8, cd: 2.5 }); this.boss.st = 'show'; this.boss.a = Math.PI; this.boss.hp = this.boss.max = Math.round(KINDS.boss.hp * (L0(this) > 1 ? .78 : L0(this) < 1 ? 1.25 : 1)); this.emit('boss', {}); }
+    if (this.over || this.o.passive) { this.zone = zone(this.p.x, this.p.z); return; } { const d = this.stageAt(this.p.x, this.p.z); if (d !== this.stg) this.moveOn(d); } const p = this.p, z = this.zone; this.park(); let n = this.active();
+    if (!this.boss && this.gateOpen() && p.z > EXIT.z + 2.3) { [...this.en, ...this.back].forEach(e => { e.dead = true; this.drop(e); }); this.en = []; this.back = []; this.shut = true; this.foe = []; this.pud = []; /* the doors close at his heels, and it rises out of the fluid. The scene runs on tm */ this.boss = this.spawn('boss', N.abs.x, 567, { boss: true, tm: this.o.scene ? 14.4 : .8, cd: 2.5 }); this.boss.st = 'show'; this.boss.a = Math.PI; this.boss.hp = this.boss.max = Math.round(KINDS.boss.hp * (L0(this) > 1 ? .78 : L0(this) < 1 ? 1.25 : 1)); this.emit('boss', {}); }
     if (this.grace > 0) { this.grace -= dt; return; } /* a clear field first */
     /* the first stages stay calm: few at once, one at a time */
     const L = this.lv(), area = REG[z].kind, kills = this.stats.kills, most = area === 'mouth' && kills < 4 ? 1 : Math.max(1, Math.round((area === 'mouth' ? 2 : { pharynx: 3, larynx: 4, trachea: 5 }[area] || 5 + 7 * this.heat()) * L.crowd)), wait = ({ mouth: 4.5, pharynx: 2.4, larynx: 1.8, trachea: 1.4 }[area] || .5) * L.pace; this.gap -= dt;
     const more = []; for (const c of this.col) {
-      c.cd -= dt; if (!c.left || this.locked(c.a)) continue; const d = hyp(c.x - p.x, c.z - p.z);
-      if (d < 33 && (d < 24 || zone(c.x, c.z) === z) && c.left > c.out && c.out < Math.max(1, Math.round(c.cap * L.crowd)) && this.en.length < most && this.gap <= 0 && c.cd <= 0) { let x = c.x, zz = c.z; const zc = zone(c.x, c.z); for (let i = 0; i < 12; i++) { const a = this.rnd() * TAU, q = 3 + this.rnd() * 11, X = c.x + Math.sin(a) * q, Z = c.z + Math.cos(a) * q; if (sdf(X, Z) < -2 && zone(X, Z) === zc && hyp(X - p.x, Z - p.z) > (this.t < 60 ? 13 : 9) && SOLIDS.every(o => hyp(o.x - X, o.z - Z) > o.r + 1) && this.en.every(o => hyp(o.x - X, o.z - Z) > 5)) { x = X; zz = Z; break; } }
-        const e = this.spawn(c.mix[(c.n++) % c.mix.length], x, zz, { col: c.id, res: c.res }); if (e.hide) { const q = this.coverFor(e); if (q) { const ax = q.x - p.x, az = q.z - p.z, al = hyp(ax, az) || 1, X = q.x + ax / al * (q.r + e.r + .5), Z = q.z + az / al * (q.r + e.r + .5); if (sdf(X, Z) < -1.6) { e.x = X; e.z = Z; e.cover = q; e.lurk = 1 + this.rnd() * 2.5; } } } c.out++; c.cd = 1.1 * L.pace; this.gap = wait; if (this.en.length < most && this.rnd() < L.extra) more.push(e.kind); }
+      c.cd -= dt; if (!c.left || this.locked(c.a) || deep(c.a) !== this.stg) continue; const d = hyp(c.x - p.x, c.z - p.z);
+      if (d < 33 && (d < 24 || zone(c.x, c.z) === z) && c.left > c.out && c.out < Math.max(1, Math.round(c.cap * L.crowd)) && n < most && this.gap <= 0 && c.cd <= 0) { let x = c.x, zz = c.z; const zc = zone(c.x, c.z); for (let i = 0; i < 12; i++) { const a = this.rnd() * TAU, q = 3 + this.rnd() * 11, X = c.x + Math.sin(a) * q, Z = c.z + Math.cos(a) * q; if (sdf(X, Z) < -2 && zone(X, Z) === zc && hyp(X - p.x, Z - p.z) > (this.t < 60 ? 13 : 9) && SOLIDS.every(o => hyp(o.x - X, o.z - Z) > o.r + 1) && this.en.every(o => hyp(o.x - X, o.z - Z) > 5)) { x = X; zz = Z; break; } }
+        const e = this.spawn(c.mix[(c.n++) % c.mix.length], x, zz, { col: c.id, res: c.res }); if (e.hide) { const q = this.coverFor(e); if (q) { const ax = q.x - p.x, az = q.z - p.z, al = hyp(ax, az) || 1, X = q.x + ax / al * (q.r + e.r + .5), Z = q.z + az / al * (q.r + e.r + .5); if (sdf(X, Z) < -1.6 && this.stageAt(X, Z) === e.dp) { e.x = X; e.z = Z; e.cover = q; e.lurk = 1 + this.rnd() * 2.5; } } } c.out++; n++; c.cd = 1.1 * L.pace; this.gap = wait; if (n < most && this.rnd() < L.extra) more.push(e.kind); }
     }
-    const near = (kind, lo, hi) => { for (let i = 0; i < 14; i++) { const a = this.rnd() * TAU, q = lo + this.rnd() * (hi - lo), x = p.x + Math.sin(a) * q, zz = p.z + Math.cos(a) * q; if (sdf(x, zz) < -2.5 && zone(x, zz) === z) return this.spawn(kind, x, zz); } };
+    const near = (kind, lo, hi) => { for (let i = 0; i < 14; i++) { const a = this.rnd() * TAU, q = lo + this.rnd() * (hi - lo), x = p.x + Math.sin(a) * q, zz = p.z + Math.cos(a) * q; if (sdf(x, zz) < -2.5 && zone(x, zz) === z && this.stageAt(x, zz) === this.stg) return this.spawn(kind, x, zz); } };
     for (const q of more) near(q, 11, 20);
     /* RSV drifts through the bronchioles. No antibiotic touches it, but it burns out by itself. */
-    const k = REG[z].kind; this.swarm -= dt; const vir = VIRAL[k]; if (vir && this.swarm <= 0) { /* viruses stay rare early on and only gather in the bronchioles */ const [num, gap, max] = { adeno: [1, 48, 1], para: [1, 36, 1], rsv: [2, 24, 3] }[vir]; this.swarm = gap; const have = this.en.filter(e => e.kind === vir).length, add = Math.min(num, max - have); for (let i = 0; i < add; i++) near(vir, 12, 22); if (add > 0) this.emit('swarm', { kind: vir }); }
+    const k = REG[z].kind, ahead = this.near != null; this.swarm -= dt; const vir = VIRAL[k]; if (vir && !ahead && this.swarm <= 0) { /* viruses stay rare early on and only gather in the bronchioles */ const [num, gap, max] = { adeno: [1, 48, 1], para: [1, 36, 1], rsv: [2, 24, 3] }[vir]; this.swarm = gap; const have = this.en.filter(e => e.kind === vir).length, add = Math.min(num, max - have); for (let i = 0; i < add; i++) near(vir, 12, 22); if (add > 0) this.emit('swarm', { kind: vir }); }
     /* stragglers, so there is always something to earn from */
-    this.roam -= dt; if (this.roam <= 0) { this.roam = 8 * L.pace; const m = { mouth: ['viridans', 'anaer'], pharynx: ['gas'], larynx: ['hflu'], trachea: ['pertussis', 'mssa'], bronchus: ['hflu', 'pneumo'], bronchiole: ['myco', 'legio'], sac: ['pneumo'], abscess: [] }[k]; if (!this.boss && !this.mini && n < Math.max(1, Math.round((area === 'mouth' ? 1 : 2) * L.crowd)) && m.length && !this.nearShop) near(m[Math.floor(this.rnd() * m.length)], 14, 24); }
+    this.roam -= dt; if (this.roam <= 0) { this.roam = 8 * L.pace; const m = { mouth: ['viridans', 'anaer'], pharynx: ['gas'], larynx: ['hflu'], trachea: ['pertussis', 'mssa'], bronchus: ['hflu', 'pneumo'], bronchiole: ['myco', 'legio'], sac: ['pneumo'], abscess: [] }[k]; if (!this.boss && !this.mini && n < Math.max(1, Math.round((area === 'mouth' ? 1 : 2) * L.crowd)) && m.length && !this.nearShop && !ahead) near(m[Math.floor(this.rnd() * m.length)], 14, 24); }
     if (this.mini && hyp(p.x - REG[this.mini.lobe].at.x, p.z - REG[this.mini.lobe].at.z) > 52) { const e = this.mini; this.leave(); e.dead = true; }
-    if (MINI[z] && !this.mini && !this.minis[z] && this.cleared(z) && hyp(p.x - REG[z].at.x, p.z - REG[z].at.z) < 25) { this.en.forEach(e => { e.dead = true; this.drop(e); }); this.en = this.en.filter(e => !e.dead); const c = REG[z].at, l = hyp(c.x - p.x, c.z - p.z) || 1, k = l < 12 ? 13 / l : 0, e = this.mini = this.spawn(MINI[z].k, k ? p.x + (c.x - p.x) * k : c.x, k ? p.z + (c.z - p.z) * k : c.z, { lobe: z, tm: 1.6, cd: 2.4 }); if (sdf(e.x, e.z) > -3) { e.x = c.x; e.z = c.z; } if (this.mhp[z]) e.hp = e.max * this.mhp[z]; this.emit('mini', { kind: e.kind, l: MINI[z].l }); }
-    for (const e of this.en) if (!e.boss && e !== this.mini) { const d = hyp(e.x - p.x, e.z - p.z); e.far = d > 27 && !e.sat ? (e.far || 0) + dt : 0; if (d > 48 && !e.sat || e.far > 3) { e.dead = true; this.drop(e); } } /* strays go back to their colony */
+    if (MINI[z] && !this.mini && !this.minis[z] && this.cleared(z) && hyp(p.x - REG[z].at.x, p.z - REG[z].at.z) < 25) { this.en = this.en.filter(e => { if (this.held(e)) return true; this.drop(e); return false; }); const c = REG[z].at, l = hyp(c.x - p.x, c.z - p.z) || 1, k = l < 12 ? 13 / l : 0, e = this.mini = this.spawn(MINI[z].k, k ? p.x + (c.x - p.x) * k : c.x, k ? p.z + (c.z - p.z) * k : c.z, { lobe: z, tm: 1.6, cd: 2.4 }); if (sdf(e.x, e.z) > -3) { e.x = c.x; e.z = c.z; } if (this.mhp[z]) e.hp = e.max * this.mhp[z]; this.emit('mini', { kind: e.kind, l: MINI[z].l }); }
+    for (const e of this.en.slice()) if (!e.boss && e !== this.mini && !e.dead) { const d = hyp(e.x - p.x, e.z - p.z); if (this.held(e) && !e.lost) { if (d > 48) { this.en.splice(this.en.indexOf(e), 1); this.back.push(e); } continue; } e.far = d > 27 && !e.sat ? (e.far || 0) + dt : 0; if (d > 48 && !e.sat || e.far > 3 || e.lost) { e.dead = true; this.drop(e); } } /* strays go back to their colony */
   }
   goal() { /* the way on: finish what this stage still asks for, then the lobes, then the last hollow */
     if (this.over) return null; if (this.mini) return this.mini; const o = this.orbs.find(o => o.k === 'ripe'); if (o) return o;
@@ -794,10 +831,10 @@ class Bot {
   constructor(skill = 1) { this.k = skill; this.pitch = 0; this.side = 1; this.stuck = 0; this.lx = 0; this.lz = 0; this.react = 0; }
   input(s, dt) {
     const p = s.p, inp = { mx: 0, mz: 0, gun: p.gun, fire: false, jump: false, dash: false, focus: false }; if (this.ang == null) this.ang = p.yaw;
-    this.bh = Math.max(0, (this.bh || 0) - dt); this.bz = Math.max(0, (this.bz ?? 6) - dt); { const b = s.atp > 1400 ? 2 : s.atp > 900 ? 1 : s.atp > 500 ? 0 : -1; if (b >= 0 && !this.bz && s.en.filter(e => !KINDS[e.kind].virus && e.st !== 'rise' && hyp(e.x - p.x, e.z - p.z) < 14 && hyp(e.x - p.x, e.z - p.z) > 5).length) { this.bh = .85; this.bz = 7; this.bi = b; } if (this.bh > 0) inp.bomb = this.bi; }
+    this.bh = Math.max(0, (this.bh || 0) - dt); this.bz = Math.max(0, (this.bz ?? 6) - dt); { const b = s.atp > 1400 ? 2 : s.atp > 900 ? 1 : s.atp > 500 ? 0 : -1; if (b >= 0 && !this.bz && s.en.filter(e => !s.held(e) && !KINDS[e.kind].virus && e.st !== 'rise' && hyp(e.x - p.x, e.z - p.z) < 14 && hyp(e.x - p.x, e.z - p.z) > 5).length) { this.bh = .85; this.bz = 7; this.bi = b; } if (this.bh > 0) inp.bomb = this.bi; }
     this.shopT = (this.shopT || 0) + dt; if (this.shopT > .6) { this.shopT = 0; const can = id => !s.canBuy(SHOP.find(q => q.id === id)); const low = p.hp < p.max * .5; const pick = [low && 'gcsf', low && 'ifn', low && 'il2', 'gun1', 'iga', 'gun2', 'gun3', 'igg', 'gun4', 'suit', 'ivig', 'load'].find(id => id && can(id)); if (pick) s.buy(pick); }
     inp.jump = s.swim || OB.ridges.some(q => { const d = (p.x - q.x) * q.ux + (p.z - q.z) * q.uz; return Math.abs(d) < 3.4 && Math.abs(d) > 1.2 && hyp(p.x - q.x, p.z - q.z) < q.w + 2; }) || OB.spins.some(q => { const dx = p.x - q.x, dz = p.z - q.z; if (hyp(dx, dz) > q.len + 1) return false; const c = Math.cos(q.a), n = Math.sin(q.a); return Math.abs(dx * c - dz * n) < 2.6; }) || dipAt(p.x + p.vx * .15, p.z + p.vz * .15) > .8 && p.ground;
-    let best = null, bd = 1e9; for (const e of s.en) { if (e.st === 'rise' || e.st === 'show' || e.st === 'under' || e.st === 'latent' || KINDS[e.kind].virus && bd < 1e9) continue; let d = hyp(e.x - p.x, e.z - p.z) * (e.boss ? 1.5 : 1) + (KINDS[e.kind].virus ? 100 : 0); if (d < bd) { bd = d; best = e; } }
+    let best = null, bd = 1e9; for (const e of s.en) { if (s.held(e) || e.st === 'rise' || e.st === 'show' || e.st === 'under' || e.st === 'latent' || KINDS[e.kind].virus && bd < 1e9) continue; let d = hyp(e.x - p.x, e.z - p.z) * (e.boss ? 1.5 : 1) + (KINDS[e.kind].virus ? 100 : 0); if (d < bd) { bd = d; best = e; } }
     const go = s.boss || s.goal(), poor = !s.last() && !s.has(0) && !s.has(1); if (!s.nearShop && (p.hp < p.max * (.25 + .3 * this.k) || poor)) this.toShop = true; if (s.nearShop && (p.hp >= p.max * .94 || s.healing)) this.toShop = false; const fresh = SHOPS.filter((q, i) => !s.used.includes(i)); if (!fresh.length && !poor || s.last()) this.toShop = false;
     let g0 = go || p; if (this.toShop) { let b = 1e9; const set = fresh.length ? fresh : SHOPS; if (!set.includes(this.to)) { this.to = null; for (const q of set) { const d = route(p, q).d; if (d < b) { b = d; this.to = q; } } } const q = this.to; g0 = hyp(p.x - q.x, p.z - q.z) < 9 ? { x: q.px, z: q.pz } : q; } else this.to = null;
     const rt = route(p, g0), tx = rt.x, tz = rt.z;
@@ -805,7 +842,7 @@ class Bot {
     if (best && bd < (this.toShop ? 14 : 28)) {
       if (!KINDS[best.kind].virus && s.t > (this.ld || 0)) { this.ld = s.t + 1; const f = s.first(best.kind).map(q => DRUG[q]), q = f.find(q => s.has(q.v)) || (f[0] && Object.keys(RX[best.kind]).map(k => DRUG[k]).filter(q => s.has(q.v) && RX[best.kind][q.id] > .45 && best.res !== q.id)[0]); if (q && LOAD[q.v] !== q.k) s.load(q.v, q.k); }
       const m = [0, 1, 2, 3].map(i => s.eff(best, i) * (i === 2 && !s.first(best.kind).includes(DRUGS[2].id) ? .45 : 1)); let g = -1, gs = 0; m.forEach((v, i) => { if (s.has(i) && v > gs) { gs = v; g = i; } }); if (g >= 0) inp.drug = g; else if (!KINDS[best.kind].virus) this.toShop = true;
-      const crowd = s.en.filter(e => hyp(e.x - p.x, e.z - p.z) < 14).length, wantG = best.boss && s.own[3] ? 3 : s.own[2] && crowd > 2 && bd < 10 ? 2 : s.own[4] && crowd > 3 ? 4 : s.own[1] ? 1 : 0; this.gt = (this.gt || 0) - dt; if (wantG !== p.gun && this.gt < 0 && !p.rel) { inp.gun = wantG; this.gt = 3; }
+      const crowd = s.en.filter(e => !s.held(e) && hyp(e.x - p.x, e.z - p.z) < 14).length, wantG = best.boss && s.own[3] ? 3 : s.own[2] && crowd > 2 && bd < 10 ? 2 : s.own[4] && crowd > 3 ? 4 : s.own[1] ? 1 : 0; this.gt = (this.gt || 0) - dt; if (wantG !== p.gun && this.gt < 0 && !p.rel) { inp.gun = wantG; this.gt = 3; }
       const w = s.weak(best), dx0 = p.x - best.x, dz0 = p.z - best.z, vis = (w.x - best.x) * dx0 + (w.z - best.z) * dz0 > 0, q = vis ? w : { x: best.x, y: s.cy(best), z: best.z };
       const T = hyp(q.x - p.x, q.z - p.z) / GUNS[p.gun].speed, ax = q.x + best.vx * T - p.x, az = q.z + best.vz * T - p.z; aimY = Math.atan2(-ax, -az); aimP = Math.atan2(q.y - p.y - EYE + (GUNS[p.gun].arc ? .5 * GUNS[p.gun].arc * T * T : 0), hyp(ax, az));
       const d = hyp(dx0, dz0), ux = -dx0 / d, uz = -dz0 / d, want = best.boss ? this.keep || 15 : p.gun === 2 ? 7 : KINDS[best.kind].virus ? 20 : 11, f = clamp((d - want) / 5, -1, 1); if (s.rnd() < dt * .5) this.side *= -1; wx = ux * f - uz * this.side; wz = uz * f + ux * this.side;
