@@ -278,29 +278,25 @@ function stepOut(c, dt) { const k = K(), s = k.sim, p = s.p, e = c.e, t = c.t, t
 /* view.js calls this each frame while a scene plays; it draws the frame itself */
 MC.LOS = LOS;
 MC.step = function (dt) { const c = MC.cut, k = K(); if (!c) { LOS.n.value = 0; k.setMode('play'); return false; } if (MC.hold != null && c.t + dt > MC.hold) dt = Math.max(0, MC.hold - c.t); c.t += dt; clock += dt; const done = c.kind === 'in' ? stepIn(c, dt) : stepOut(c, dt); k.sync('foe', [], k.foeMesh, k.drawFoe); k.sync('orb', k.sim.orbs.filter(o => o.k !== 'ripe'), k.orbMesh, (m, o) => m.position.set(o.x, o.y, o.z)); k.motes(dt); A.time.value += dt; k.world(dt); if (MC.tp) A.clear.value = 1; if ((c.gt = (c.gt || 0) - dt) <= 0) { c.gt = .4; ghostable(k); } for (const o of k.scene.children) if (o.userData && o.userData.hb) unghost(o); aimLos(c); k.paint(); if (done && MC.hold == null) finish(); return true; };
-/* the key tally: four slots under the Immunity bar, one for each RIPE key in its own shape and colour. Empty slots are faint outlines; a key you pick up fills its slot with a pop and a glow */
-const KEYSVG = { R: 'M12 1.6C12 1.6 5.2 7.6 5.2 11.8a6.8 6.8 0 0 0 13.6 0C18.8 7.6 12 1.6 12 1.6Z', I: 'M12 3.6 19.2 7.6V16L12 20 4.8 16V7.6Z', P: 'M5 18.8 4 5.4l4.4 3.2L12 2.2l3.6 6.4L20 5.4l-1 13.4Z', E: 'M2.2 12C5 6.2 8.5 4.6 12 4.6s7 1.6 9.8 7.4C19 17.8 15.5 19.4 12 19.4S5 17.8 2.2 12Z' };
-/* the letters are drawn shapes, not type, so they sit in the same place on every device */
-const KEYLT = { R: 'M9.4 8.7h4a2.6 2.6 0 0 1 1 5l1.5 2.4h-1.9l-1.3-2.2h-1.7v2.2H9.4Z M11 10.2v2.3h2.4a1.15 1.15 0 0 0 0-2.3Z', I: 'M9.6 8.7h4.8v1.5h-1.6v4.4h1.6v1.5H9.6v-1.5h1.6v-4.4H9.6Z', P: 'M9.4 8.7h4a2.6 2.6 0 0 1 0 5.2H11v2.2H9.4Z M11 10.2v2.2h2.4a1.1 1.1 0 0 0 0-2.2Z', E: 'M9.3 8.7h5.4v1.5h-3.8v1.5h3.3v1.4h-3.3v1.5h3.8v1.5H9.3Z' };
+/* the key tally: the word RIPE under the Immunity bar, one letter per key. A letter is a faint shadow until its key is picked up, then it lights in that key's colour with a pop. The letters are the game font's own outlines, so they sit exactly centred on every device */
+const RIPEG = { R: 'M0 647V88H89V0H385V88H475V385H385V473H342V523H430V647H313V561H222V473H118V647ZM118 348H356V125H118Z', I: 'M89 647V523H178V125H89V0H386V125H296V523H386V647Z', P: 'M0 647V88H89V0H385V88H475V385H385V473H118V647ZM118 348H356V125H118Z', E: 'M89 647V561H0V88H89V0H385V88H475V212H356V125H118V262H297V385H118V523H356V436H475V561H385V647Z' };
 let tally = null, tallyKey = '';
 function tallyEl() { if (tally) return tally; const tl = document.getElementById('tl'); if (!tl) return null; const st = document.createElement('style');
-  st.textContent = `#mcKeys{display:flex;align-items:center;gap:calc(5px*var(--u));margin-top:calc(6px*var(--u));padding:calc(4px*var(--u)) calc(8px*var(--u)) calc(4px*var(--u)) calc(6px*var(--u));border-radius:calc(9px*var(--u));background:#0d1526b8;box-shadow:inset 0 0 0 2px #34496b;width:max-content;pointer-events:none}
-#mcKeys .lab{font:600 calc(12px*var(--u))/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;color:#a3b1c8;margin-right:calc(2px*var(--u))}
-#mcKeys svg{width:calc(27px*var(--u));height:calc(37px*var(--u));overflow:visible}
-#mcKeys .k .body{fill:#000;fill-opacity:.32;stroke:none}
-#mcKeys .k .lt{fill:var(--t);opacity:0}
-#mcKeys .k.got .body{fill:var(--c);fill-opacity:1;stroke:#0d1526;stroke-width:.7}
-#mcKeys .k.got .lt{opacity:1}
-#mcKeys .k.got{filter:drop-shadow(0 0 calc(4px*var(--u)) var(--c))}
+  st.textContent = `#mcKeys{display:flex;flex-direction:column;align-items:center;gap:calc(4px*var(--u));margin-top:calc(6px*var(--u));padding:calc(5px*var(--u)) calc(10px*var(--u)) calc(7px*var(--u));border-radius:calc(8px*var(--u));background:#0d1526b8;box-shadow:inset 0 0 0 1px #34496b;width:max-content;pointer-events:none}
+#mcKeys[hidden]{display:none}
+#mcKeys .lab{font:600 calc(9px*var(--u))/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.18em;margin-right:-.18em;color:#8c9ab3}
+#mcKeys .row{display:flex;align-items:center;gap:calc(6px*var(--u))}
+#mcKeys svg{display:block;width:calc(15.4px*var(--u));height:calc(21px*var(--u));overflow:visible}
+#mcKeys .k path{fill:#000;fill-opacity:.35}
+#mcKeys .k.got path{fill:var(--c);fill-opacity:1}
+#mcKeys .k.got{filter:drop-shadow(0 calc(1.5px*var(--u)) 0 #05080f)}
 #mcKeys .k.new{animation:mcPop 1.1s cubic-bezier(.2,1.6,.4,1)}
-@keyframes mcPop{0%{transform:scale(2.2) rotate(-18deg);filter:drop-shadow(0 0 14px #fff)}55%{transform:scale(.9) rotate(6deg)}100%{transform:none}}
-#mcKeys b{font:600 calc(15px*var(--u))/1 "Pixelify Sans",system-ui,sans-serif;color:#e9eef6;margin-left:calc(3px*var(--u))}
+@keyframes mcPop{0%{transform:scale(2.2) rotate(-14deg);filter:drop-shadow(0 0 10px #fff)}55%{transform:scale(.9) rotate(5deg)}100%{transform:none}}
 #mcKeys.glow{animation:mcGlow 2.6s ease-out}#mcKeys.glow .k.got{animation:mcKeyGlow 2.6s ease-out}
-@keyframes mcGlow{0%{box-shadow:inset 0 0 0 2px #34496b}22%{box-shadow:inset 0 0 0 2px #ffffffcc,calc(-36px*var(--u)) 0 calc(24px*var(--u)) #ff5a2ccc,calc(-12px*var(--u)) 0 calc(24px*var(--u)) #ffd84dcc,calc(12px*var(--u)) 0 calc(24px*var(--u)) #b98cffcc,calc(36px*var(--u)) 0 calc(24px*var(--u)) #5fd6c0cc}100%{box-shadow:inset 0 0 0 2px #34496b}}
-@keyframes mcKeyGlow{0%,100%{filter:drop-shadow(0 0 calc(4px*var(--u)) var(--c))}22%{filter:drop-shadow(0 0 calc(10px*var(--u)) var(--c)) brightness(1.35)}}`;
+@keyframes mcGlow{0%,100%{box-shadow:inset 0 0 0 1px #34496b}22%{box-shadow:inset 0 0 0 1px #ffffffcc,calc(-24px*var(--u)) 0 calc(20px*var(--u)) #ff5a2ccc,calc(-8px*var(--u)) 0 calc(20px*var(--u)) #ffd84dcc,calc(8px*var(--u)) 0 calc(20px*var(--u)) #b98cffcc,calc(24px*var(--u)) 0 calc(20px*var(--u)) #5fd6c0cc}}
+@keyframes mcKeyGlow{0%,100%{filter:drop-shadow(0 calc(1.5px*var(--u)) 0 #05080f)}22%{filter:drop-shadow(0 0 calc(8px*var(--u)) var(--c)) brightness(1.3)}}`;
   document.head.appendChild(st); const el = document.createElement('div'); el.id = 'mcKeys'; el.hidden = true; el.setAttribute('role', 'img');
-  el.innerHTML = '<span class="lab">KEYS</span>' + [...'RIPE'].map(l => { const dark = { R: '#9e2a08', I: '#946200', P: '#5b34b8', E: '#0f7a68' }[l];
-    return `<svg class="k" data-l="${l}" viewBox="0 0 24 34" style="--c:${css(RCOL[l])};--t:${dark}" aria-hidden="true"><g class="body"><path d="${KEYSVG[l]}"/><path d="M10.2 18.6h3.6v13h-3.6zM13.8 24h4.2v2.8h-4.2zM13.8 28.2h3.2v2.6h-3.2z"/></g><path class="lt" fill-rule="evenodd" d="${KEYLT[l]}"/></svg>`; }).join('');
+  el.innerHTML = '<span class="lab">KEYS</span><span class="row">' + [...'RIPE'].map(l => `<svg class="k" data-l="${l}" viewBox="0 0 475 647" style="--c:${css(RCOL[l])}" aria-hidden="true"><path d="${RIPEG[l]}"/></svg>`).join('') + '</span>';
   const vit = document.getElementById('vit'); (vit && vit.parentNode === tl ? vit : tl.lastChild).after(el); return tally = el; }
 function tallyTick(k) { const s = k.sim; if (!s) return; const el = tallyEl(); if (!el) return; const got = s.ripe || [], show = got.length > 0, /* it appears with the first key */ key = (show ? 1 : 0) + got.join('');
   if (key === tallyKey) return; const init = tallyKey !== '', before = tallyKey.slice(1); tallyKey = key; el.hidden = !show; for (const sv of el.querySelectorAll('.k')) { const l = sv.dataset.l, on = got.includes(l); sv.classList.toggle('got', on); if (on && !before.includes(l) && init) { sv.classList.remove('new'); void sv.getBoundingClientRect(); sv.classList.add('new'); } }
