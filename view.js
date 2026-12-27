@@ -18,6 +18,7 @@ $('bFire').innerHTML = svg('<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6
 /* ---------- renderer ---------- */
 let R; try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch (x) { /* some browsers have 3D graphics switched off: say so instead of staying blank */ $('lost').firstElementChild.textContent = 'This browser has 3D graphics turned off. Turn on graphics acceleration in its system settings, or open the game in another browser.'; $('lost').hidden = false; $('lostGo').onclick = () => location.reload(); document.body.classList.add('ready'); throw x; } R.autoClear = false;
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(72, 1, .08, 190); scene.fog = new T.Fog(0xd58893, 14, 78); scene.background = A.C(0xd58893); cam.rotation.order = 'YXZ';
+let PS = null, PC = null; /* a start page drawn from its own scene instead of the lung */
 const hemi = new T.HemisphereLight(0xfff7f6, 0x9c5866, .68), sun = new T.DirectionalLight(0xfff3e2, .3), lamp = new T.PointLight(0xfff1ea, .3, 40, 1.5), blast = new T.PointLight(0xffffff, 0, 24, 1.8); sun.position.set(.4, 1, .3); scene.add(hemi, sun, lamp, blast);
 const vs = new T.Scene(), vc = new T.PerspectiveCamera(50, 1, .02, 10); { const k = new T.DirectionalLight(0xfffaf4, .42); k.position.set(-.5, 1, .7); vs.add(new T.HemisphereLight(0xffffff, 0x6f66a8, .7), k); }
 let sim = null, bot = null, mode = 'title', clearOf = i => mode === 'title' ? true : sim ? sim.cleared(i) || (i === 12 && sim.over === 'win') : false;
@@ -27,7 +28,7 @@ let W = 1, H = 1, U = 1, pr = 1, crisp = 1, fov = 72;
 const budget = () => Math.max(.7, Math.min(devicePixelRatio || 1, 2, Math.sqrt((opt.light ? 9e5 : 2.1e6) / Math.max(1, innerWidth * innerHeight))) * crisp);
 let pixel = false; /* true on the start page */
 let stale = true, prNow = 0, kNow = 0; /* resizing wipes the canvas, so it waits until the moment before a redraw: no blink */
-function paint() { if (window.ZOI && ZOI.dry) return; if (stale) { stale = false; R.setPixelRatio(pr); R.setSize(W, H, false); } R.clear(); R.render(scene, cam); if (mode !== 'title' && mode !== 'intro' && !(fz && fz.tp)) { R.clearDepth(); const lo = fz ? fz.low || 0 : shw ? shw.low : 0; vc.position.y += lo; vc.updateMatrixWorld(); R.render(vs, vc); vc.position.y -= lo; } }
+function paint() { if (window.ZOI && ZOI.dry) return; if (stale) { stale = false; R.setPixelRatio(pr); R.setSize(W, H, false); } R.clear(); R.render(PS && mode === 'title' ? PS : scene, PS && mode === 'title' ? PC : cam); if (mode !== 'title' && mode !== 'intro' && !(fz && fz.tp)) { R.clearDepth(); const lo = fz ? fz.low || 0 : shw ? shw.low : 0; vc.position.y += lo; vc.updateMatrixWorld(); R.render(vs, vc); vc.position.y -= lo; } }
 function size() {
   const w0 = innerWidth, h0 = innerHeight; if (!w0 || !h0) return; pr = budget(); if (w0 === W && h0 === H && pr === prNow && opt.size + '' + touch === kNow) return; W = w0; H = h0; prNow = pr; kNow = opt.size + '' + touch; const m = Math.min(W, H); U = clamp(.52 + .48 * m / 390, .8, touch ? 1.6 : 1.25); document.documentElement.style.setProperty('--u', U.toFixed(3)); document.documentElement.style.setProperty('--k', opt.size);
   stale = true; cam.aspect = vc.aspect = W / H; fov = W > H ? 76 : clamp(2 * Math.atan(Math.tan(.64) / cam.aspect) * 57.3, 76, 92); vc.fov = W > H ? 48 : 62; cam.updateProjectionMatrix(); vc.updateProjectionMatrix();
@@ -250,6 +251,16 @@ function drawCover(t) {
   c.drift.forEach(({ g, q: [d, o, y, w, p], k }, i) => { const u = t * p + i * 2.1, sx = Math.cos(u), b = g.userData; g.position.copy(c.at(d + S(u * .7) * 2.2, o + S(u) * w, y + S(u * 1.9 + i) * .5)); const hx = c.rt.x * sx, hz = c.rt.z * sx, dz = Math.cos(u * .7) * .35; /* nose along the way it is going */ g.rotation.y = Math.atan2(-(hz + c.f.z * dz), hx + c.f.x * dz); if (b.flag) { b.flag.rotation.x = -t * 11; b.body.rotation.x = t * 1.8; } else b.body.rotation.set(S(t * .8 + i) * .3, 0, S(t * .6 + i * 2) * .25); });
 }
 scene.add(stage);
+/* the start page itself: a Gram-stained slide under the microscope. A pale field, a few microbes in their stain colors drifting slowly, and the soft shadow of the eyepiece round the edge. ?cover=0 shows the airway picture underneath instead */
+const SLIDE = !/[?&]cover=0/.test(location.search), gram = {};
+function slideCover(t) {
+  if (!gram.S) { const S = gram.S = new T.Scene(), C = gram.C = new T.PerspectiveCamera(30, 1, .1, 200); PS = S; PC = C; S.background = new T.Color(0xf3ecf2); S.add(new T.HemisphereLight(0xffffff, 0xd9c6e6, .9)); const L = new T.DirectionalLight(0xffffff, .55); L.position.set(.4, 1, 1); S.add(L);
+    const r = Game.rng(7), at = [['pneumo', -1.4, -3.4, 1.2], ['kleb', -9.6, -4.2, 1.05], ['staph', 8.8, -3.6, 1.1], ['pseudo', 4.6, -7.4, 1], ['viridans', -5.2, -8, 1], ['hflu', 12.6, -7.6, .9], ['legio', -12.8, -7.8, .9]];
+    gram.bugs = at.map(([k, x, y, s], i) => { const g = A.microbe(k); g.scale.setScalar(s * 1.1); S.add(g); return { g, x, y, ph: i * 1.3, ry: r() * 6.3, rz: (r() - .5) * 1.6 }; });
+    const v = gram.vg = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 75% 70% at 50% 58%,#0000 55%,#3b2350aa 85%,#1c1028ee 100%)'; cv.after(v); }
+  const C = gram.C; C.aspect = W / H; C.position.set(0, -2.5, W < H ? 58 : 30); C.lookAt(0, -2.5, 0); C.updateProjectionMatrix();
+  for (const b of gram.bugs) { b.g.position.set(b.x + Math.sin(t * .11 + b.ph) * .5, b.y + Math.cos(t * .09 + b.ph) * .4, 0); b.g.rotation.set(.35, b.ry + t * .05, b.rz + Math.sin(t * .2 + b.ph) * .08); const q = b.g.userData; if (q.flag) q.flag.rotation.x = -t * 8; }
+}
 /* on the cover the world is there as it is in play, except for the pieces the picture brings its own of, and the pool there is dry: firm pink tissue */
 const cloud = { on: false, c: new T.Color(), e: new T.Color() }; function dress(on) { if (cloud.on === on) return; cloud.on = on; const m = course.fluid; if (on) { cloud.c.copy(m.color); cloud.e.copy(m.emissive); m.color.setHex(0xcf8496); m.emissive.setHex(0x3a1a24); m.shininess = 8; m.specular.setHex(0x120809); m.opacity = 1; m.bumpScale = .06; } else { m.color.copy(cloud.c); m.emissive.copy(cloud.e); m.shininess = 100; m.specular.setHex(0x8f8f6a); m.opacity = .93; m.bumpScale = .2; } for (const o of course.rafts) o.visible = !on; /* the few cilia that would stand right in front of the lens are folded away */ if (!cover.near) { cover.near = []; const L = cam.position.copy(cover.P).addScaledVector(cover.f, -6.2).clone(), v = new T.Vector3(), m2 = new T.Matrix4(); for (const c of lung.chunks) if (Math.hypot(c.userData.x - L.x, c.userData.z - L.z) < 26) for (let i = 0; i < c.count; i++) { c.getMatrixAt(i, m2); v.setFromMatrixPosition(m2); const X = v.x - L.x, Z = v.z - L.z, d = X * cover.f.x + Z * cover.f.z, o = X * cover.rt.x + Z * cover.rt.z; if (d > -3 && d < 14 && Math.abs(o) < (d < 8 ? 9 : 4.6)) cover.near.push([c, i, m2.clone()]); } } for (const [c, i, k] of cover.near) { if (on) c.setMatrixAt(i, m4.makeScale(0, 0, 0).setPosition(0, -999, 0)); else c.setMatrixAt(i, k); c.instanceMatrix.needsUpdate = true; } }
 
@@ -1067,7 +1078,8 @@ function frame(dt) {
   else if (mode === 'finale') { if (finaleStep(dt)) return; }
   else if (mode === 'dying') fallStep(dt);
   else if (mode === 'intro') introStep(dt);
-  else if (mode === 'title') { A.time.value += dt; if (awayOn) away = Math.min(1, away + dt / .95); drawCover(A.time.value); }
+  else if (mode === 'title') { A.time.value += dt; if (awayOn) away = Math.min(1, away + dt / .95); drawCover(A.time.value); if (SLIDE) slideCover(A.time.value); }
+  if (gram.vg) gram.vg.hidden = mode !== 'title';
   world(dt); paint();
 }
 let lone = 0;
