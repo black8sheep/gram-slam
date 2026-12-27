@@ -233,6 +233,21 @@ input[type=range]{width:min(46vw,190px);height:44px;accent-color:var(--mint);fon
 #quiz.ask .card{width:min(100%,calc(460px*var(--u)))}#quiz:not(.ask) .foot:has(#qzGo[hidden]){display:none}
 @media (min-aspect-ratio:1/1) and (min-width:760px){#quiz:not(.ask) .card{width:min(100%,calc(720px*var(--u)))}#quiz #qzO{grid-template-columns:1fr 1fr}}
 @media (min-aspect-ratio:1/1) and (max-height:620px){#quiz .head{padding:9px 18px 6px}#quiz .mid{padding-top:14px}#quiz .foot{padding:8px 16px 11px}#quiz #qzO button{min-height:40px;padding:7px 12px}}
+/* the case and node windows as a patient monitor, amber screen */
+#chart,#quiz{--sbg:#140b02;--sink:#ffd39a;--shead:#ffe7c4;--sdim:#d08a3c;--sline:#5a3a14;--sacc:#ffa53d;--schip:#2a1806}
+#chart .box,#quiz .box{background:var(--sbg) repeating-linear-gradient(#0000 0 3px,#00000055 3px 4px);color:var(--sink);border-radius:10px;box-shadow:0 0 0 3px #2b3c5c,inset 0 0 26px color-mix(in srgb,var(--sacc) 16%,#0000);margin-top:0;padding:26px 15px 15px}
+#chart .box::before,#quiz .box::before{content:"MONITOR";left:14px;top:9px;width:auto;height:auto;margin:0;background:none;box-shadow:none;border-radius:0;color:var(--sdim);font:500 11px/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.12em}
+#quiz .box::before{content:"QUESTION"}
+#chart .box p,#quiz #qzQ{color:var(--sink);text-shadow:0 0 6px color-mix(in srgb,var(--sacc) 35%,#0000)}#chart .who{border-bottom:2px dashed var(--sline)}#chart .who b{color:var(--shead)}#chart .who .dim{color:var(--sdim)}
+#chH{background:none;box-shadow:inset 0 0 0 2px var(--sacc);color:var(--sink)}#chH svg path:first-child{fill:var(--sacc)}#chX b{color:var(--sdim)}#chX span{background:var(--schip);color:var(--sink)}
+#chV{grid-template-columns:minmax(0,1fr);gap:8px}
+#chart .vcol{grid-template-columns:minmax(78px,.3fr) minmax(0,1fr);grid-template-rows:auto;background:none}
+#chart .vtop{justify-items:start;text-align:left;align-content:center;background:none;box-shadow:none;padding:2px 6px}
+.vtop b::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;background:var(--g);box-shadow:0 0 8px var(--g)}
+#chart .picks{grid-template-columns:repeat(3,minmax(0,1fr));padding:0}
+.pick{background:#0d1526}.pick[aria-pressed=true]{background:color-mix(in srgb,var(--c) 20%,#0d1526);color:#fff;box-shadow:inset 0 0 0 3px var(--c),0 0 12px color-mix(in srgb,var(--c) 45%,#0000)}
+#quiz #qzB i{background:var(--sacc);box-shadow:0 0 8px var(--sacc)}#quiz #qzB.low i{background:var(--red)}.qzI{background:var(--sbg);box-shadow:0 0 0 3px #2b3c5c,0 0 14px color-mix(in srgb,var(--sacc) 35%,#0000)}
+@media (max-width:520px){#chart .vcol{grid-template-columns:minmax(0,1fr);gap:5px}#chart .vtop{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 2px 2px}}
 /* lymph node question */
 #qzB{height:6px;border-radius:9px;background:#2a3a59;overflow:hidden}#qzB i{display:block;height:100%;background:var(--mint);transform-origin:left}#qzB.low i{background:var(--red)}
 #qzQ{font-size:calc(16px*var(--u));line-height:1.45}
