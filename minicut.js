@@ -286,9 +286,9 @@ function tallyEl() { if (tally) return tally; const tl = document.getElementById
 #mcKeys .lab{font:600 calc(12px*var(--u))/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;color:#a3b1c8;margin-right:calc(2px*var(--u))}
 #mcKeys svg{width:calc(27px*var(--u));height:calc(37px*var(--u));overflow:visible}
 #mcKeys .k .body{fill:#000;fill-opacity:.32;stroke:none}
-#mcKeys .k text{font:700 9px "Pixelify Sans",system-ui,sans-serif;fill:#8d9bb8;opacity:0;text-anchor:middle;dominant-baseline:central}
+#mcKeys .k text{font:600 11px "Pixelify Sans",system-ui,sans-serif;fill:#fff;opacity:0;text-anchor:middle}
 #mcKeys .k.got .body{fill:var(--c);fill-opacity:1;stroke:#0d1526;stroke-width:.7}
-#mcKeys .k.got text{fill:var(--t);opacity:1}
+#mcKeys .k.got text{opacity:1}#mcKeys .k text.ts{fill:var(--t)}
 #mcKeys .k.got{filter:drop-shadow(0 0 calc(4px*var(--u)) var(--c))}
 #mcKeys .k.new{animation:mcPop 1.1s cubic-bezier(.2,1.6,.4,1)}
 @keyframes mcPop{0%{transform:scale(2.2) rotate(-18deg);filter:drop-shadow(0 0 14px #fff)}55%{transform:scale(.9) rotate(6deg)}100%{transform:none}}
@@ -297,8 +297,8 @@ function tallyEl() { if (tally) return tally; const tl = document.getElementById
 @keyframes mcGlow{0%{box-shadow:inset 0 0 0 2px #34496b}22%{box-shadow:inset 0 0 0 2px #ffffffcc,calc(-36px*var(--u)) 0 calc(24px*var(--u)) #ff5a2ccc,calc(-12px*var(--u)) 0 calc(24px*var(--u)) #ffd84dcc,calc(12px*var(--u)) 0 calc(24px*var(--u)) #b98cffcc,calc(36px*var(--u)) 0 calc(24px*var(--u)) #5fd6c0cc}100%{box-shadow:inset 0 0 0 2px #34496b}}
 @keyframes mcKeyGlow{0%,100%{filter:drop-shadow(0 0 calc(4px*var(--u)) var(--c))}22%{filter:drop-shadow(0 0 calc(10px*var(--u)) var(--c)) brightness(1.35)}}`;
   document.head.appendChild(st); const el = document.createElement('div'); el.id = 'mcKeys'; el.hidden = true; el.setAttribute('role', 'img');
-  el.innerHTML = '<span class="lab">KEYS</span>' + [...'RIPE'].map(l => { const dark = { R: '#5c1603', I: '#5e4800', P: '#33186a', E: '#0c4a40' }[l], ty = { R: 13.4, I: 10.8, P: 12.6, E: 11.4 }[l];
-    return `<svg class="k" data-l="${l}" viewBox="0 0 24 34" style="--c:${css(RCOL[l])};--t:${dark}" aria-hidden="true"><g class="body"><path d="${KEYSVG[l]}"/><path d="M10.2 18.6h3.6v13h-3.6zM13.8 24h4.2v2.8h-4.2zM13.8 28.2h3.2v2.6h-3.2z"/></g><text x="12" y="13.1">${l}</text></svg>`; }).join('');
+  el.innerHTML = '<span class="lab">KEYS</span>' + [...'RIPE'].map(l => { const dark = { R: '#a8300f', I: '#9a6f00', P: '#5d38b0', E: '#1b7d6c' }[l], ty = { R: 13.4, I: 10.8, P: 12.6, E: 11.4 }[l];
+    return `<svg class="k" data-l="${l}" viewBox="0 0 24 34" style="--c:${css(RCOL[l])};--t:${dark}" aria-hidden="true"><g class="body"><path d="${KEYSVG[l]}"/><path d="M10.2 18.6h3.6v13h-3.6zM13.8 24h4.2v2.8h-4.2zM13.8 28.2h3.2v2.6h-3.2z"/></g><text class="ts" x="12.6" y="17">${l}</text><text x="12.6" y="16.1">${l}</text></svg>`; }).join('');
   const vit = document.getElementById('vit'); (vit && vit.parentNode === tl ? vit : tl.lastChild).after(el); return tally = el; }
 function tallyTick(k) { const s = k.sim; if (!s) return; const el = tallyEl(); if (!el) return; const got = s.ripe || [], show = got.length > 0, /* it appears with the first key */ key = (show ? 1 : 0) + got.join('');
   if (key === tallyKey) return; const init = tallyKey !== '', before = tallyKey.slice(1); tallyKey = key; el.hidden = !show; for (const sv of el.querySelectorAll('.k')) { const l = sv.dataset.l, on = got.includes(l); sv.classList.toggle('got', on); if (on && !before.includes(l) && init) { sv.classList.remove('new'); void sv.getBoundingClientRect(); sv.classList.add('new'); } }
