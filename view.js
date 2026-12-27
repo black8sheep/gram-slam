@@ -264,10 +264,14 @@ function slideCover(t) {
     gram.bugs = at.map(([k, x, y, s, c], i) => { const g = A.microbe(k); S.add(g); return { g, x, y, s: s * 1.1, c, ph: i * 1.3, ry: r() * 6.3, rz: (r() - .5) * 1.6, dead: -1, born: -9 }; });
     gram.fx = []; gram.dot = new T.SphereGeometry(1, 8, 6); gram.ring = new T.RingGeometry(.82, 1, 40);
     /* the eyepiece: a round bright field with a soft rim, the dark of the tube beyond it */ const v = gram.vg = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:0'; cv.after(v);
+    /* depth: soft out-of-focus cells and stain grains behind the microbes, the way a real slide looks */ { const k = document.createElement('canvas'); k.width = k.height = 64; const g = k.getContext('2d'), rg = g.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, '#fff'); rg.addColorStop(.55, '#ffffffb0'); rg.addColorStop(1, '#fff0'); g.fillStyle = rg; g.fillRect(0, 0, 64, 64); const tx = new T.CanvasTexture(k), pal = [0xc8b2f4, 0xf3a6ca, 0xa9cff2, 0xf2d6a0, 0xd9c3f0];
+      gram.soft = []; for (let i = 0; i < 30; i++) { const big = i < 14, m = new T.Sprite(new T.SpriteMaterial({ map: tx, color: pal[i % pal.length], transparent: true, depthWrite: false, opacity: big ? .16 + r() * .16 : .35 + r() * .25 })); const sz = big ? 2.4 + r() * 4.2 : .12 + r() * .16; m.scale.set(sz, sz, 1); S.add(m); gram.soft.push({ m, x: (r() * 2 - 1) * 16, y: -10 + r() * 15, z: big ? -16 + r() * 8 : -3 + r() * 2, ph: r() * 6.3, sp: big ? .05 + r() * .05 : .1 + r() * .1 }); } }
+    { const st = document.createElement('style'); st.textContent = 'body.gs .frame{background:#0d1526eb!important;box-shadow:0 6px 18px #2a183840!important}body.gs .chipb{background:#0d1526d9!important}body.gs #foot button,body.gs #big{background:#0d1526cc!important;color:#e9eef6!important;border-radius:8px}'; document.head.append(st); }
   }
-  if (gram.vk !== W + 'x' + H) { gram.vk = W + 'x' + H; const R = Math.round(Math.max(Math.min(W, H) * .58, Math.max(W, H) * .42)); gram.vg.style.background = `radial-gradient(circle ${R}px at 50% 54%,#0000 0,#3b23500d ${R * .62}px,#3b235030 ${R * .9}px,#2a1838b0 ${R - 3}px,#160c20f2 ${R + 10}px,#0d0714fa 100%)`; }
+  if (gram.vk !== W + 'x' + H) { gram.vk = W + 'x' + H; const R = Math.round(Math.max(Math.min(W, H) * .58, Math.max(W, H) * .42)); gram.vg.style.background = `radial-gradient(circle ${R * .85}px at 46% 46%,#ffffff38,#fff0),radial-gradient(circle ${R}px at 50% 54%,#0000 0,#3b23500a ${R * .6}px,#3b235026 ${R * .88}px,#6a4fc055 ${R - 9}px,#2a1838c0 ${R - 2}px,#150d24f5 ${R + 8}px,#0b0817fa 100%)`; }
   const C = gram.C, r = gram.r; gram.t = t; C.aspect = W / H; C.position.set(0, -2.5, W < H ? 58 : 30); C.lookAt(0, -2.5, 0); C.updateProjectionMatrix();
   /* each one wanders its own loose loop across the field; one that was popped grows back somewhere new a moment later */
+  for (const q of gram.soft) q.m.position.set(q.x + Math.sin(t * q.sp + q.ph) * 1.4, q.y + Math.cos(t * q.sp * .8 + q.ph) * .9, q.z);
   for (const b of gram.bugs) { if (b.dead >= 0) { if (t - b.dead < 2.4) continue; b.dead = -1; b.born = t; b.x = (r() * 2 - 1) * 12; b.y = -8.5 + r() * 7.5; b.g.visible = true; }
     const u = t + b.ph * 9, x = b.x + Math.sin(u * .21) * 2.6 + Math.sin(u * .37 + b.ph) * 1.1, y = b.y + Math.cos(u * .17) * 1.3 + Math.sin(u * .29 + b.ph * 2) * .6, vx = Math.cos(u * .21) * .55 + Math.cos(u * .37 + b.ph) * .4, grow = Math.min(1, (t - b.born) / .5), k = grow * grow * (3 - 2 * grow);
     b.g.position.set(x, y, 0); b.g.scale.setScalar(b.s * Math.max(.001, k)); b.g.rotation.set(.35, b.ry + t * .18 + vx * .4, b.rz + Math.sin(t * .6 + b.ph) * .14); const q = b.g.userData; if (q.flag) q.flag.rotation.x = -t * 14; if (q.pili) { const w = (Math.sin(t * 1.4 + b.ph) + 1) / 2; q.pili.scale.set(.5 + w * .5, .8 + w * .2, .8 + w * .2); } }
@@ -1100,7 +1104,7 @@ function frame(dt) {
   else if (mode === 'dying') fallStep(dt);
   else if (mode === 'mcut') { if (window.MiniCut && MiniCut.step(dt)) return; } else if (mode === 'intro') introStep(dt);
   else if (mode === 'title') { A.time.value += dt; if (awayOn) away = Math.min(1, away + dt / .95); drawCover(A.time.value); if (SLIDE) slideCover(A.time.value); }
-  if (gram.vg) gram.vg.hidden = mode !== 'title';
+  if (gram.vg) { gram.vg.hidden = mode !== 'title'; document.body.classList.toggle('gs', mode === 'title'); }
   world(dt); paint();
 }
 let lone = 0;
