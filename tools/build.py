@@ -14,15 +14,15 @@ head = f'''<meta name="description" content="{D}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Gram Slam">
 <meta property="og:description" content="{D}">
-''' + (f'<meta property="og:url" content="{site}/">\n<meta property="og:image" content="{site}/icons/share-card.jpg?v=3">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<link rel="canonical" href="{site}/">\n' if site else '') + f'''<meta name="twitter:card" content="summary_large_image">
+''' + (f'<meta property="og:url" content="{site}/">\n<meta property="og:image" content="{site}/icons/share-card.jpg?v=4">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<link rel="canonical" href="{site}/">\n' if site else '') + f'''<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d1526">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gram Slam">
-<link rel="icon" href="icons/favicon.svg?v=3" type="image/svg+xml">
-<link rel="icon" href="icons/icon-192.png?v=3" sizes="192x192">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=3">
+<link rel="icon" href="icons/favicon.svg?v=4" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png?v=4" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/pixelify-sans-600.woff2" as="font" type="font/woff2" crossorigin>
 <style>{fonts}</style>'''
@@ -40,7 +40,7 @@ import subprocess; subprocess.run([sys.executable, str(out / 'tools' / 'minicut_
 # the same terms as a page of their own, at /privacy and /terms, which Google asks for
 t = re.search(r'<section[^>]*id="terms"[^>]*><div class="card[^"]*">(.*?)</div></section>', h, re.S).group(1); t = re.sub(r'<button.*?</button>', '', t, flags=re.S)
 page = f'''<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terms and privacy | Gram Slam</title><meta name="theme-color" content="#0d1526"><link rel="icon" href="icons/favicon.svg?v=3" type="image/svg+xml">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Terms and privacy | Gram Slam</title><meta name="theme-color" content="#0d1526"><link rel="icon" href="icons/favicon.svg?v=4" type="image/svg+xml">
 <style>{fonts}
 body{{margin:0;background:#0d1526;color:#d6deeb;font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}}main{{max-width:680px;margin:0 auto;padding:32px 20px 60px}}h1,h2,h3{{font-family:"Pixelify Sans",system-ui,sans-serif;font-weight:600;color:#f0c674;line-height:1.2}}a{{color:#f0c674}}b{{color:#fff}}</style></head>
 <body><main><p><a href="/">Play Gram Slam</a></p>{t}</main></body></html>
