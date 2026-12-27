@@ -282,9 +282,9 @@ MC.step = function (dt) { const c = MC.cut, k = K(); if (!c) { LOS.n.value = 0; 
 const RIPEG = { R: 'M0 647V88H89V0H385V88H475V385H385V473H342V523H430V647H313V561H222V473H118V647ZM118 348H356V125H118Z', I: 'M89 647V523H178V125H89V0H386V125H296V523H386V647Z', P: 'M0 647V88H89V0H385V88H475V385H385V473H118V647ZM118 348H356V125H118Z', E: 'M89 647V561H0V88H89V0H385V88H475V212H356V125H118V262H297V385H118V523H356V436H475V561H385V647Z' };
 let tally = null, tallyKey = '';
 function tallyEl() { if (tally) return tally; const tl = document.getElementById('tl'); if (!tl) return null; const st = document.createElement('style');
-  st.textContent = `#mcKeys{display:flex;flex-direction:column;align-items:center;gap:calc(4px*var(--u));margin-top:calc(6px*var(--u));padding:calc(5px*var(--u)) calc(10px*var(--u)) calc(7px*var(--u));border-radius:calc(8px*var(--u));background:#0d1526b8;box-shadow:inset 0 0 0 1px #34496b;width:max-content;pointer-events:none}
+  st.textContent = `#mcKeys{display:flex;align-items:center;gap:calc(9px*var(--u));margin-top:calc(6px*var(--u));padding:calc(7px*var(--u)) calc(10px*var(--u));border-radius:calc(8px*var(--u));background:#0d1526b8;box-shadow:inset 0 0 0 1px #34496b;width:max-content;pointer-events:none}
 #mcKeys[hidden]{display:none}
-#mcKeys .lab{font:600 calc(9px*var(--u))/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.18em;margin-right:-.18em;color:#8c9ab3}
+#mcKeys .ico{display:block;width:calc(10.85px*var(--u));height:calc(24.8px*var(--u));fill:#8c9ab3;shape-rendering:crispEdges}
 #mcKeys .row{display:flex;align-items:center;gap:calc(6px*var(--u))}
 #mcKeys svg{display:block;width:calc(15.4px*var(--u));height:calc(21px*var(--u));overflow:visible}
 #mcKeys .k path{fill:#000;fill-opacity:.35}
@@ -296,7 +296,7 @@ function tallyEl() { if (tally) return tally; const tl = document.getElementById
 @keyframes mcGlow{0%,100%{box-shadow:inset 0 0 0 1px #34496b}22%{box-shadow:inset 0 0 0 1px #ffffffcc,calc(-24px*var(--u)) 0 calc(20px*var(--u)) #ff5a2ccc,calc(-8px*var(--u)) 0 calc(20px*var(--u)) #ffd84dcc,calc(8px*var(--u)) 0 calc(20px*var(--u)) #b98cffcc,calc(24px*var(--u)) 0 calc(20px*var(--u)) #5fd6c0cc}}
 @keyframes mcKeyGlow{0%,100%{filter:drop-shadow(0 calc(1.5px*var(--u)) 0 #05080f)}22%{filter:drop-shadow(0 0 calc(8px*var(--u)) var(--c)) brightness(1.3)}}`;
   document.head.appendChild(st); const el = document.createElement('div'); el.id = 'mcKeys'; el.hidden = true; el.setAttribute('role', 'img');
-  el.innerHTML = '<span class="lab">KEYS</span><span class="row">' + [...'RIPE'].map(l => `<svg class="k" data-l="${l}" viewBox="0 0 475 647" style="--c:${css(RCOL[l])}" aria-hidden="true"><path d="${RIPEG[l]}"/></svg>`).join('') + '</span>';
+  el.innerHTML = '<svg class="ico" viewBox="0 0 7 16" aria-hidden="true"><path fill-rule="evenodd" d="M2 0h3v1h1v1h1v3H6v1H5v1H4v4h2v1.5H4V13h2v1.5H4V16H3V7H2V6H1V5H0V2h1V1h1Zm0 2v3h3V2Z"/></svg><span class="row">' + [...'RIPE'].map(l => `<svg class="k" data-l="${l}" viewBox="0 0 475 647" style="--c:${css(RCOL[l])}" aria-hidden="true"><path d="${RIPEG[l]}"/></svg>`).join('') + '</span>';
   const vit = document.getElementById('vit'); (vit && vit.parentNode === tl ? vit : tl.lastChild).after(el); return tally = el; }
 function tallyTick(k) { const s = k.sim; if (!s) return; const el = tallyEl(); if (!el) return; const got = s.ripe || [], show = got.length > 0, /* it appears with the first key */ key = (show ? 1 : 0) + got.join('');
   if (key === tallyKey) return; const init = tallyKey !== '', before = tallyKey.slice(1); tallyKey = key; el.hidden = !show; for (const sv of el.querySelectorAll('.k')) { const l = sv.dataset.l, on = got.includes(l); sv.classList.toggle('got', on); if (on && !before.includes(l) && init) { sv.classList.remove('new'); void sv.getBoundingClientRect(); sv.classList.add('new'); } }
