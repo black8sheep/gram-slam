@@ -750,7 +750,12 @@ function atlas(U) {
 { const q = new URLSearchParams(location.search).get('me'); if (q === '1' || q === '0') { me.self = +q; saveMe(); const n = document.createElement('div'); n.id = 'selfN'; n.setAttribute('role', 'status'); n.textContent = q === '1' ? 'Your plays are not counted on this browser' : 'Your plays are counted again'; document.body.append(n); setTimeout(() => n.remove(), 6000); try { history.replaceState(null, '', location.pathname); } catch {} } }
 // the tag of the first link a player arrived from (?ref=bsky), kept for good; a shared result link counts as share, no tag as direct
 const REF = (() => { const q = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20); let v = load('cshock-ref', null); if (!v) store('cshock-ref', v = q || (new URLSearchParams(location.search).get('r') ? 'share' : 'direct')); return v; })();
-function count(k, zone) { if (mode !== 'play' && mode !== 'dying' || drill || bot || me.self === 1 || !(location.hostname === 'gramslam.org' || window.COUNT)) return; let id = load('cshock-pid', null); if (!id) store('cshock-pid', id = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('')); try { fetch('/api/run', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, k, s: 1 + Math.max(0, STAGES.indexOf(REG[zone || 0].kind)), o: sim.one ? 1 : 0, r: REF }) }).catch(() => {}); } catch {} }
+/* engagement: a player counts once they have played 20 seconds with their own hands (moving, aiming or firing), in a real run or the tutorial.
+   Opening the page, watching the intro or the demo never counts. The server keeps one per browser a day */
+let playT = 0, acted = false, played = false;
+for (const ev of ['keydown', 'pointerdown', 'touchstart']) addEventListener(ev, () => { if (mode === 'play') acted = true; }, { capture: true, passive: true });
+function engaged(dt) { if (played || bot || mode !== 'play' || !acted || document.hidden) return; playT += Math.min(dt, .25); if (playT >= 20) { played = true; count('play', 0); } }
+function count(k, zone) { if (mode !== 'play' && mode !== 'dying' || (drill && k !== 'play') || bot || me.self === 1 || !(location.hostname === 'gramslam.org' || window.COUNT)) return; let id = load('cshock-pid', null); if (!id) store('cshock-pid', id = [...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('')); try { fetch('/api/run', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, k, s: 1 + Math.max(0, STAGES.indexOf(REG[zone || 0].kind)), o: sim.one ? 1 : 0, r: REF }) }).catch(() => {}); } catch {} }
 /* ---------- things that happen ---------- */
 let tbSaid = {}; const TBTIP = { cord: 'A cord swings round. Jump over it', wall: 'A granuloma closes in. Find the gap', drops: 'Droplets spiral out. Weave between them', dive: 'It dives. Keep off its shadow', roll: 'It charges. Sidestep', ring: 'A wave through the fluid. Jump' };
 const oops = x => { console.error(x); window.__oops = (window.__oops || 0) + 1; };
@@ -1179,7 +1184,7 @@ function frame(dt) {
   if (mode !== 'intro') lung.press(null, dt);
   if (asleep && mode === 'intro') { if (!ward) return; wT = wT0 ? (performance.now() - wT0) / 1000 : wT + dt; ward.step(wT, W / H, BEAT); if (wT < 5 || wT > 13.5) ward.trace($('ecg'), W, H, wT, BEAT); if (window.ZOI && ZOI.dry) return; if (stale) { stale = false; R.setPixelRatio(pr); R.setSize(W, H, false); } R.clear(); R.render(ward.scene, ward.cam); return; }
   if (pixel !== (mode === 'title')) { pixel = mode === 'title'; dress(pixel); if (!pixel) cam.clearViewOffset(); lung.paint(); size(); for (const m of lung.macs || []) m.visible = !pixel; }
-  if (mode === 'play' || mode === 'demo') { advance(dt); if (mode === 'title') return; if (mode === 'mcut' && window.MiniCut) { MiniCut.step(0); return; } tutStep(dt); tips(dt); draw(dt); music(); }
+  if (mode === 'play' || mode === 'demo') { engaged(dt); advance(dt); if (mode === 'title') return; if (mode === 'mcut' && window.MiniCut) { MiniCut.step(0); return; } tutStep(dt); tips(dt); draw(dt); music(); }
   else if (mode === 'finale') { if (finaleStep(dt)) return; }
   else if (mode === 'dying') fallStep(dt);
   else if (mode === 'mcut') { if (window.MiniCut && MiniCut.step(dt)) return; } else if (mode === 'intro') introStep(dt);

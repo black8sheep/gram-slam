@@ -1,8 +1,8 @@
 // Gram Slam: static files are served straight from the assets. These reach this script:
 //   /?r=CODE      the game's own page, with link preview tags for that result
 //   /r/CODE.png   the result card for that code
-//   /api/run        one death or finish, added to that day's totals
-//   /api/runs/DATE  that day's totals: { d: deaths, f: finishes, n: players, w: players who finished, one: [deaths, finishes] in One Shot, s: { stage: deaths }, refs: { tag: players } }
+//   /api/run        one death, finish or play (20 s of hands-on play, run or tutorial), added to that day's totals
+//   /api/runs/DATE  that day's totals: { d: deaths, f: finishes, n: players (anyone who played 20 s by hand, died or finished), w: players who finished, one: [deaths, finishes] in One Shot, s: { stage: deaths }, refs: { tag: players } }
 //   refs counts each player once a day, by the tag of the first link that ever brought them (?ref=bsky); no tag is direct, a shared result is share
 // A code holds only the floors lit, the result and the percentage, so nothing is uploaded or stored.
 // Full Code   f<windows lit on each floor>-<s stage | g growth>-<percent>     f863000000-s3-14
@@ -42,15 +42,15 @@ const set = v => ({ element(e) { e.setAttribute('content', v); } });
 // so a player counts once in n and nobody can add more than a day's worth of runs.
 const CORS = { 'content-type': 'application/json', 'cache-control': 'no-store' }, J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: CORS });
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-const NONE = () => ({ d: 0, f: 0, n: 0, w: 0, one: [0, 0], s: {}, refs: {} }), CAP = { death: 150, finish: 12 };
+const NONE = () => ({ d: 0, f: 0, n: 0, w: 0, one: [0, 0], s: {}, refs: {} }), CAP = { death: 150, finish: 12, play: 1 };
 export class Runs {
   constructor(ctx) { this.ctx = ctx; }
   async fetch(req) {
     const st = this.ctx.storage; if (req.method !== 'POST') return J((await st.get('t')) || NONE());
-    const b = await req.json(), key = 'p:' + b.id, p = (await st.get(key)) || { death: 0, finish: 0 }, t = (await st.get('t')) || NONE();
+    const b = await req.json(), key = 'p:' + b.id, p = { death: 0, finish: 0, play: 0, ...((await st.get(key)) || {}) }, t = (await st.get('t')) || NONE();
     if (p[b.k] >= CAP[b.k]) return J({ ok: 0 });
-    if (!p.death && !p.finish) { if (!t.n) await st.setAlarm(Date.now() + 4 * 864e5); t.n++; const r = b.r || 'direct', refs = t.refs || (t.refs = {}); if (refs[r] !== undefined || Object.keys(refs).length < 50) refs[r] = (refs[r] || 0) + 1; } if (b.k === 'finish' && !p.finish) t.w = (t.w || 0) + 1; p[b.k]++;
-    if (b.k === 'death') { t.d++; t.s[b.s] = (t.s[b.s] || 0) + 1; if (b.o) t.one[0]++; } else { t.f++; if (b.o) t.one[1]++; }
+    if (!p.death && !p.finish && !p.play) { if (!t.n) await st.setAlarm(Date.now() + 4 * 864e5); t.n++; const r = b.r || 'direct', refs = t.refs || (t.refs = {}); if (refs[r] !== undefined || Object.keys(refs).length < 50) refs[r] = (refs[r] || 0) + 1; } if (b.k === 'finish' && !p.finish) t.w = (t.w || 0) + 1; p[b.k]++;
+    if (b.k === 'play') {} else if (b.k === 'death') { t.d++; t.s[b.s] = (t.s[b.s] || 0) + 1; if (b.o) t.one[0]++; } else { t.f++; if (b.o) t.one[1]++; }
     await st.put({ t, [key]: p }); return J({ ok: 1 });
   }
   async alarm() { const l = await this.ctx.storage.list({ prefix: 'p:', limit: 1000 }); for (let k = [...l.keys()]; k.length; k = k.slice(128)) await this.ctx.storage.delete(k.slice(0, 128)); if (l.size === 1000) await this.ctx.storage.setAlarm(Date.now() + 1000); }
@@ -60,7 +60,7 @@ async function runs(req, env, url) {
   if (g) return req.method === 'GET' && g[1] >= '2026-12-26' && g[1] <= today() ? day(g[1]).fetch('https://runs/') : J({ error: 'no such day' }, 404);
   if (req.method !== 'POST' || (req.headers.get('origin') || '') !== url.origin) return J({ error: 'no' }, 403);
   let b; try { b = JSON.parse((await req.text()).slice(0, 300)); } catch { return J({ error: 'bad body' }, 400); }
-  if (!b || !/^[0-9a-f]{12}$/.test(b.id) || !['death', 'finish'].includes(b.k) || !(Number.isInteger(b.s) && b.s >= 1 && b.s <= 8)) return J({ error: 'bad run' }, 400);
+  if (!b || !/^[0-9a-f]{12}$/.test(b.id) || !['death', 'finish', 'play'].includes(b.k) || !(Number.isInteger(b.s) && b.s >= 1 && b.s <= 8)) return J({ error: 'bad run' }, 400);
   return day(today()).fetch('https://runs/', { method: 'POST', body: JSON.stringify({ id: b.id, k: b.k, s: b.s, o: b.o ? 1 : 0, r: String(b.r || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'direct' }) });
 }
 
