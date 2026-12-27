@@ -259,12 +259,13 @@ scene.add(stage);
 /* the start page itself: a Gram-stained slide under the microscope. A pale field, a few microbes in their stain colors drifting slowly. ?cover=0 shows the airway picture underneath instead */
 const SLIDE = !/[?&]cover=0/.test(location.search), gram = {};
 function slideCover(t) {
-  if (!gram.S) { const S = gram.S = new T.Scene(), C = gram.C = new T.PerspectiveCamera(30, 1, .1, 200); PS = S; PC = C; S.background = new T.Color(0xefe8ef); S.add(new T.HemisphereLight(0xffffff, 0xd9c6e6, .9)); const L = new T.DirectionalLight(0xffffff, .55); L.position.set(.4, 1, 1); S.add(L);
+  if (!gram.S) { const S = gram.S = new T.Scene(), C = gram.C = new T.PerspectiveCamera(30, 1, .1, 200); PS = S; PC = C; S.background = new T.Color(0xf4eef3); S.add(new T.HemisphereLight(0xffffff, 0xd9c6e6, .9)); const L = new T.DirectionalLight(0xffffff, .55); L.position.set(.4, 1, 1); S.add(L);
     const r = gram.r = Game.rng(7), at = [['pneumo', -1.4, -3.4, 1.2, 0x9a72f0], ['kleb', -9.6, -4.2, 1.05, 0xf0609e], ['staph', 8.8, -3.6, 1.1, 0xf2b72c], ['pseudo', 4.6, -7.4, 1, 0x4fc3b0], ['viridans', -5.2, -8, 1, 0x6f8cf0], ['hflu', 12.6, -7.6, .9, 0xe8508a], ['legio', -12.8, -7.8, .9, 0x4aa8d8]];
     gram.bugs = at.map(([k, x, y, s, c], i) => { const g = A.microbe(k); S.add(g); return { g, x, y, s: s * 1.1, c, ph: i * 1.3, ry: r() * 6.3, rz: (r() - .5) * 1.6, dead: -1, born: -9 }; });
     gram.fx = []; gram.dot = new T.SphereGeometry(1, 8, 6); gram.ring = new T.RingGeometry(.82, 1, 40);
-    /* a soft, wide shade toward the edges, so the field never glares */ const v = gram.vg = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 120% 110% at 50% 50%,#0000 40%,#3b235026 75%,#3b235059 100%)'; cv.after(v);
+    /* the eyepiece: a round bright field with a soft rim, the dark of the tube beyond it */ const v = gram.vg = document.createElement('div'); v.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:0'; cv.after(v);
   }
+  if (gram.vk !== W + 'x' + H) { gram.vk = W + 'x' + H; const R = Math.round(Math.max(Math.min(W, H) * .58, Math.max(W, H) * .42)); gram.vg.style.background = `radial-gradient(circle ${R}px at 50% 54%,#0000 0,#3b23500d ${R * .62}px,#3b235030 ${R * .9}px,#2a1838b0 ${R - 3}px,#160c20f2 ${R + 10}px,#0d0714fa 100%)`; }
   const C = gram.C, r = gram.r; gram.t = t; C.aspect = W / H; C.position.set(0, -2.5, W < H ? 58 : 30); C.lookAt(0, -2.5, 0); C.updateProjectionMatrix();
   /* each one wanders its own loose loop across the field; one that was popped grows back somewhere new a moment later */
   for (const b of gram.bugs) { if (b.dead >= 0) { if (t - b.dead < 2.4) continue; b.dead = -1; b.born = t; b.x = (r() * 2 - 1) * 12; b.y = -8.5 + r() * 7.5; b.g.visible = true; }
