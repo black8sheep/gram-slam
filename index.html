@@ -202,6 +202,56 @@ input[type=range]{width:min(46vw,190px);height:44px;accent-color:var(--mint);fon
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg button{box-shadow:inset 0 0 0 1.5px var(--line);min-height:50px;border-radius:8px;background:var(--deep);padding:4px 5px;font-size:max(11.5px,calc(12px*var(--u)));font-weight:700;line-height:1.2;overflow-wrap:anywhere}
 .seg button[aria-pressed=true]{background:#24324d;color:#fff;box-shadow:inset 0 0 0 3px var(--g)}
+/* case card v2: stage and Ag on top, the case with its clue, then one row per vial, the button where the hand already is */
+#chart .card{width:min(100%,calc(600px*var(--u)));padding:0;gap:0;overflow:hidden}
+#chart .head{align-items:flex-start;padding:clamp(12px,2vh,18px) clamp(14px,4vw,22px) clamp(8px,1.2vh,12px)}
+#chart .ttl{display:grid;gap:2px;min-width:0}#chart .ttl small{color:var(--soft);font:500 clamp(12px,calc(13px*var(--u)),15px)/1.2 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#chart .bank{display:inline-flex;align-items:center;gap:6px;background:var(--deep);border-radius:9px;padding:7px 11px 7px 8px;color:var(--sun);font:700 clamp(15px,calc(16px*var(--u)),19px)/1 "Atkinson Hyperlegible",system-ui,sans-serif;white-space:nowrap;flex:none}#chart .bank svg{width:1.15em;height:1.15em}#chart .bank i{font-style:normal;color:var(--soft);font-weight:700;font-size:.8em}
+#chart .mid{display:grid;grid-template-columns:minmax(0,1fr);padding:clamp(2px,.6vh,6px) clamp(14px,4vw,22px) clamp(14px,2.4vh,20px);gap:clamp(14px,2.2vh,20px)}
+#chart .half{gap:clamp(7px,1.1vh,10px)}#chart h3.s{font-size:clamp(14px,calc(15px*var(--u)),18px)}
+#chart .box{box-shadow:inset 4px 0 0 var(--sun)}
+/* the clue sits under the case it belongs to */
+#chH{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 9px;border-radius:9px;background:#1a2742;box-shadow:inset 0 0 0 2px #3f5e8a;color:#cfe8fb;font:500 clamp(14px,calc(15px*var(--u)),17px)/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.03em}
+#chH svg{width:18px;height:18px;shape-rendering:crispEdges;flex:none}#chH:hover,#chH:focus-visible{background:#22345a;box-shadow:inset 0 0 0 2px #7fc0f0}
+#chX{display:flex;flex-wrap:wrap;gap:6px 7px;font-size:clamp(13px,calc(13.5px*var(--u)),16px);line-height:1.25;padding-top:2px;animation:cxin .22s ease-out}#chX[hidden]{display:none}#chX b{width:100%;color:#7fc0f0;font:500 15px/1.2 "Pixelify Sans",system-ui,sans-serif}#chX span{background:#1a2742;border-radius:7px;padding:5px 9px;font-weight:700}
+@keyframes cxin{from{opacity:0;transform:translateY(4px)}}
+#chart .vhd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}#chart .vhd span{font-size:clamp(12.5px,calc(13px*var(--u)),15px)}
+#chV{display:grid;gap:clamp(8px,1.3vh,12px)}
+/* one vial: its glass shows what it holds, its refill price sits beside its name */
+.vrow{display:grid;gap:clamp(5px,.8vh,7px)}
+.vtop{display:flex;align-items:center;gap:8px;min-width:0}
+.vic{width:15px;height:24px;flex:none;display:block}.vic svg{width:100%;height:100%;shape-rendering:crispEdges;display:block}.vic .lq{fill:var(--g);transition:fill .2s}.vrow.slosh .vic svg{animation:slosh .35s ease-out}
+@keyframes slosh{30%{transform:rotate(-12deg)}65%{transform:rotate(7deg)}}
+.vtop b{font:500 clamp(15px,calc(16px*var(--u)),19px)/1.1 "Pixelify Sans",system-ui,sans-serif;color:var(--paper)}
+.vtop em{font:700 clamp(11.5px,calc(12px*var(--u)),14px)/1 "Atkinson Hyperlegible",system-ui,sans-serif;font-style:normal;color:var(--soft);background:#0d1526;border-radius:5px;padding:4px 6px}
+.vtop .cost{margin-left:auto;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--sun);font:700 clamp(14px,calc(15px*var(--u)),17px)/1 "Atkinson Hyperlegible",system-ui,sans-serif}.vtop .cost svg{width:1.05em;height:1.05em}.vtop .cost small{color:var(--soft);font-size:.82em;font-weight:700}.vtop .cost.short{color:#ff9db0}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pick{position:relative;display:grid;place-items:center;min-height:clamp(46px,6.6vh,56px);padding:7px 9px;border-radius:9px;background:var(--deep);box-shadow:inset 0 0 0 2px var(--line);color:#c3cede;text-align:center;font:700 clamp(12px,3.1vw,calc(14px*var(--u)))/1.18 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-wrap:break-word;hyphens:manual;transition:background .12s,box-shadow .12s,color .12s}
+.pick i{position:absolute;left:6px;top:6px;width:8px;height:8px;background:var(--c)}
+.pick kbd{position:absolute;right:5px;bottom:4px;font:700 10px/1 "Atkinson Hyperlegible",system-ui,sans-serif;color:#7d8ba3;background:none;padding:0}
+.pick u{position:absolute;left:50%;top:-7px;transform:translateX(-50%);white-space:nowrap;text-decoration:none;font:700 10px/1 "Atkinson Hyperlegible",system-ui,sans-serif;color:#0d1526;background:#a3b1c8;border-radius:4px;padding:2px 5px}
+.pick:hover{box-shadow:inset 0 0 0 2px #5b78a3;color:#fff}
+.pick[aria-pressed=true]{background:color-mix(in srgb,var(--c) 24%,#121c31);box-shadow:inset 0 0 0 3px var(--c);color:#fff}
+.pick[aria-pressed=true] i{display:none}
+.pick[aria-pressed=true]::after{content:"";position:absolute;right:6px;top:6px;width:12px;height:12px;background:var(--c);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 3h1v1h1v1h1V4h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3v1H2V6H1V5H0z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath d='M0 3h1v1h1v1h1V4h1V3h1V2h1V1h1v2H6v1H5v1H4v1H3v1H2V6H1V5H0z'/%3E%3C/svg%3E") center/contain no-repeat}
+.pick[aria-pressed=true] kbd{display:none}.pick.pop{animation:pop .18s ease-out}@keyframes pop{from{transform:scale(.94)}}
+#chH kbd{font:700 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;background:#0d1526;color:#a3b1c8;border-radius:4px;padding:3px 5px;margin-left:2px}
+@media (max-width:440px){.vtop em{display:none}}
+body.touch .pick kbd,body.touch #chart kbd{display:none}
+/* the button strip: keys on the left, the button on the right on a wide screen */
+#chart .foot{background:#121b2e;border-top:2px solid var(--edge);padding:clamp(10px,1.7vh,16px) clamp(14px,4vw,22px) clamp(13px,2vh,19px);display:flex;align-items:center;justify-content:center;gap:14px}
+#chart .foot .btn{width:min(100%,340px)}#chart .foot .btn kbd{font:700 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;background:#0d152622;border-radius:4px;padding:3px 5px;margin-left:4px;letter-spacing:0}
+#chart .keyl{display:none;color:#8796ae;font-size:13px;line-height:1.35}#chart .keyl kbd{font:700 11px/1 "Atkinson Hyperlegible",system-ui,sans-serif;background:#0d1526;color:#cfd8e6;border-radius:4px;padding:3px 5px}
+/* side by side whenever the screen is wider than tall */
+@media (min-aspect-ratio:1/1) and (min-width:700px){
+ #chart .card{width:min(100%,calc(960px*var(--u)))}
+ #chart .mid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(16px,2.4vw,26px);align-items:start}
+ #chart .foot{justify-content:flex-end}#chart .foot .btn{width:min(48%,340px)}
+ body:not(.touch) #chart .keyl{display:block;margin-right:auto}
+}
+@media (min-aspect-ratio:1/1) and (max-height:600px){#chart .head{padding:9px 18px 5px}#chart .foot{padding:8px 16px 11px}#chart .foot .btn{min-height:44px}.pick{min-height:40px}#chart .box p{font-size:14px;line-height:1.32}}
+@media (min-aspect-ratio:1/1) and (max-height:380px){#chart h3.s,#chart .vhd span,#chart .ttl small{display:none}.pick{min-height:34px;font-size:12px}.vic{width:11px;height:18px}#chart .mid{gap:12px}#chV{gap:6px}#chart .foot .btn{min-height:38px}}
+#chart.one .bank{display:none}
 /* lymph node question */
 #qzB{height:6px;border-radius:9px;background:#2a3a59;overflow:hidden}#qzB i{display:block;height:100%;background:var(--mint);transform-origin:left}#qzB.low i{background:var(--red)}
 #qzQ{font-size:calc(16px*var(--u));line-height:1.45}
@@ -252,7 +302,7 @@ body:not(.touch) [data-k]::after{content:attr(data-k);position:absolute;left:4px
 <b id="fly" hidden aria-hidden="true"></b><div id="veil" aria-hidden="true"></div><div id="dream" hidden><div class="blk"></div><canvas id="ecg" aria-hidden="true"></canvas><div class="vg"></div><button class="btn" id="skipDream">Skip</button></div>
 <div id="lost" hidden><p>Your phone paused the graphics. Your progress is saved.</p><button class="btn big" id="lostGo">Reload</button></div>
 <div id="cine" hidden><button class="btn" id="skipIntro">Skip</button></div>
-<section class="screen modal fit" id="chart" hidden><div class="card"><div class="head"><h2 id="chT"></h2><button class="btn hint" id="chH">Hint</button></div><div class="mid" id="chB"><div class="half case"><h3 class="s">The case</h3><div class="box"><div class="who"><b id="chP"></b><span class="dim" id="chA"></span></div><p id="chC"></p></div><div id="chX" hidden></div></div><div class="half"><h3 class="s">Fill your vials</h3><div id="chV" class="vials"></div></div></div><div class="foot"><button class="btn big" id="chGo">Load vials</button></div></div></section>
+<section class="screen modal fit" id="chart" hidden><div class="card"><div class="head"><div class="ttl"><small id="chN"></small><h2 id="chT"></h2></div><span class="bank" id="chAg" title="Antigen (Ag) you have to spend"></span></div><div class="mid" id="chB"><div class="half case"><h3 class="s">The case</h3><div class="box"><div class="who"><b id="chP"></b><span class="dim" id="chA"></span></div><p id="chC"></p><button id="chH"><svg viewBox="0 0 9 9" aria-hidden="true"><path fill="#7fc0f0" d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1zm0 2v3h3V2z"/><path fill="#f0c674" d="M6 6h1v1h1v1h1v1H8V8H7V7H6z"/></svg>Who&#39;s in this stage?<kbd>H</kbd></button><div id="chX" hidden></div></div></div><div class="half"><div class="vhd"><h3 class="s">Fill your vials</h3><span class="dim">Pick one drug for each</span></div><div id="chV"></div></div></div><div class="foot"><span class="keyl"><kbd>1</kbd> to <kbd>9</kbd> pick, <kbd>H</kbd> clue, <kbd>Enter</kbd> load</span><button class="btn big" id="chGo">Load vials</button></div></div></section>
 <section class="screen modal fit" id="quiz" hidden><div class="card"><div class="head"><h2>Lymph node</h2><b class="n" id="qzN" style="font-size:calc(20px*var(--u))"></b></div><div id="qzB"><i></i></div><div class="mid" id="qzS"><p id="qzQ"></p><div id="qzO"></div></div><p id="qzR" role="status"></p><button class="btn big" id="qzGo" hidden>Continue</button></div></section>
 <section class="screen modal" id="drilled" hidden><div class="card s mid1"><h2 id="drT"></h2><p class="dim" id="drP"></p><button class="btn big" id="drPlay">Start playing</button><div class="grid2"><button class="btn" id="drAgain">Again</button><button class="btn" id="drMenu">Main menu</button></div></div></section>
 <div id="fall" hidden aria-live="assertive"><div class="band"><b>SEPTIC SHOCK</b></div></div>
