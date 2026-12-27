@@ -533,7 +533,7 @@ function approach() { pk = PICK.len; laid = false; lay.visible = false; mode = '
 /* the opening: he is the patient first. A slow monitor in the dark, a hospital bed seen through heavy eyes, someone in a yellow suit hanging his drip,
    and then the room gives way to the inside of his own body, where he wakes up as that figure */
 let asleep = false, dreamT = [], ward = null, wT = 0, wT0 = 0;
-function dreamOn() { const d = $('dream'); wT = 0; wT0 = performance.now(); d.hidden = false; d.className = ''; void d.offsetWidth; d.className = 'on'; asleep = true; $('veil').classList.remove('on'); /* the dream has its own black, so the room can come up behind it */ dreamT = [setTimeout(dreamOff, 20600)] /* the line runs on for four beats in the dark, past the middle of any screen */; }
+function dreamOn() { const d = $('dream'); wT = 0; wT0 = performance.now(); d.hidden = false; d.className = ''; void d.offsetWidth; d.className = 'on'; asleep = true; $('veil').classList.remove('on'); /* the dream has its own black, so the room can come up behind it */ dreamT = [setTimeout(dreamOff, 17800)] /* the line runs on for two beats in the dark, then the mouth */; }
 function dreamOff(now) { if (!asleep) return; asleep = false; wT0 = 0; dreamT.forEach(clearTimeout); const d = $('dream'); d.classList.add('out'); $('veil').classList.remove('on'); if (ward) { ward.dispose(); ward = null; } setTimeout(() => { if (!asleep) { d.hidden = true; d.className = ''; } }, now === true ? 420 : 2400); if (now === true) d.classList.add('fast'); }
 function introStep(dt) {
   lung.press(asleep ? 0 : it, asleep ? 9 : dt);
@@ -1098,7 +1098,7 @@ function frame(dt) {
   else if (mode === 'dying') fallStep(dt);
   else if (mode === 'mcut') { if (window.MiniCut && MiniCut.step(dt)) return; } else if (mode === 'intro') introStep(dt);
   else if (mode === 'title') { A.time.value += dt; if (awayOn) away = Math.min(1, away + dt / .95); drawCover(A.time.value); if (SLIDE) slideCover(A.time.value); }
-  if (gram.vg) gram.vg.hidden = mode !== 'title';
+  if (gram.vg) { gram.vg.hidden = mode !== 'title'; const k = W + 'x' + H; if (gram.vk !== k) { gram.vk = k; /* a round field, the same shading as before */ const R = Math.round(Math.sqrt(W * .75 * H * .7)); gram.vg.style.background = `radial-gradient(circle ${R}px at 50% 58%,#0000 55%,#3b2350aa 85%,#1c1028ee 100%)`; } }
   world(dt); paint();
 }
 let lone = 0;
