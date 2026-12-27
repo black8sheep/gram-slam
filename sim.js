@@ -510,7 +510,7 @@ class Sim {
     this.sway(); this.body(wd);
     for (const q of OB.rafts) { const o = q.amp ? Math.sin(this.t * q.spd + q.ph) * q.amp : 0, x = q.x0 + q.nx * o, z = q.z0 + q.nz * o; q.dx = x - q.x; q.dz = z - q.z; q.x = x; q.z = z; }
     for (const q of OB.spins) q.a = this.t * q.v;
-    for (const [k, L] of [['pool', OB.pools], ['fold', OB.ridges], ['cilium', OB.spins]]) if (!this.seen[k] && !this.o.passive) for (const q of L) if (hyp(q.x - p.x, q.z - p.z) < (q.half || 0) + 13) { this.seen[k] = 1; this.emit('hazard', { what: k }); break; }
+    for (const [k, L] of [['pool', OB.pools], ['fold', OB.ridges], ['cilium', OB.spins], ['pad', VENTS]]) if (!this.seen[k] && !this.o.passive) for (const q of L) if (hyp(q.x - p.x, q.z - p.z) < (q.half || 0) + 13) { this.seen[k] = 1; this.emit('hazard', { what: k }); break; }
     this.movePlayer(pd, inp); if (!this.toss(pd, inp)) this.fire(pd, inp); this.moveShots(pd); this.moveBombs(pd); this.moveEnemies(wd); this.bodyPush(wd); this.moveFoe(wd); this.moveHaz(wd); this.director(wd);
     this.en = this.en.filter(e => !e.dead);
     for (const o of this.orbs) {
@@ -587,7 +587,7 @@ class Sim {
     if (p.dash > 0) { p.dash -= dt; const dv = 24 * (1 - .6 * (this.goo || 0)); p.vx = p.dx * dv; p.vz = p.dz * dv; if (p.vy < 0) p.vy = 0; if (p.dash <= 0) { p.vx = p.dx * 12; p.vz = p.dz * 12; } }
     else { p.vx += (wx * sp - p.vx) * f; p.vz += (wz * sp - p.vz) * f; }
     /* a jump pressed just before landing, or just after stepping off an edge, still counts */
-    this.jb = inp.jump ? .18 : (this.jb || 0) - dt; this.air = p.ground ? 0 : (this.air || 0) + dt; if (this.jb > 0 && (p.ground || (this.air < .12 && p.vy <= 0))) { this.jb = 0; this.air = 1; p.vy = this.swim ? 9.4 : 10.2 * (1 - .42 * (this.goo || 0)); p.ground = false; this.emit('jump', {}); }
+    this.jb = inp.jump ? .18 : (this.jb || 0) - dt; this.air = p.ground ? 0 : (this.air || 0) + dt; if (this.jb > 0 && (p.ground || (this.air < .12 && p.vy <= 0))) { this.jb = 0; this.air = 1; p.vy = this.swim ? 9.4 : 10.2 * (1 - .42 * (this.goo || 0)); p.ground = false; this.emit('jump', {}); /* a jump pad in the middle of a sac throws him high, but only when he jumps on it: walking over one, even hidden under pus, never bounces him */ for (const v of VENTS) if (hyp(v.x - p.x, v.z - p.z) < 2.2 && !this.over) { p.vy = 18.5; this.emit('vent', {}); break; } }
     /* the lung breathes: gravity eases on the way in */
     if (p.dash <= 0) p.vy -= G * (1 - .28 * Math.max(0, this.breath)) * dt;
     if (p.on && p.ground) { p.x += p.on.dx; p.z += p.on.dz; } /* a drifting cell carries him along */
@@ -616,7 +616,6 @@ class Sim {
     for (const q of OB.spins) { const dx = p.x - q.x, dz = p.z - q.z, l = hyp(dx, dz); if (l > q.len + .4 || p.y - flo > .95) continue; const s = Math.sin(q.a), c = Math.cos(q.a), side = dx * c - dz * s; if (Math.abs(side) < .55 && this.hurt(8, p.x + (side > 0 ? -c : c), p.z + (side > 0 ? s : -s), '@cilium')) { p.vx += c * 6 * Math.sign(q.v); p.vz -= s * 6 * Math.sign(q.v); p.vy = 5; p.y += .1; } }
     const was = p.ground, hv = BODY.on ? heave(p.x, p.z) : 0, fv = dt > 0 && this.hv0 != null ? clamp((hv - this.hv0) / dt, -9, 9) : 0; this.hv0 = hv;
     if (p.y <= sup || (was && p.vy <= 0 && p.y - sup < .55)) { if (!was && p.vy < -7) this.emit('land', { v: -p.vy }); p.y = sup; p.vy = Math.max(0, fv); /* a rising floor carries him up, and if it stops faster than he falls, it throws him */ p.ground = true; p.air = 0; p.on = rf; } else { p.ground = false; p.on = null; }
-    if (p.ground && !this.over) for (const v of VENTS) if (hyp(v.x - p.x, v.z - p.z) < 2.2) { p.vy = 18.5; p.y += .2; p.ground = false; this.emit('vent', {}); }
     { const was = this.zone; this.zone = zone(p.x, p.z); if (was !== this.zone && VIRAL[REG[this.zone].kind] && REG[was || 0].kind !== REG[this.zone].kind) this.swarm = Math.max(this.swarm, 15); } let ns = null; for (const s of SHOPS) if (hyp(p.x - s.x, p.z - s.z) < 8) ns = s;
     if (ns && this.nearShop !== ns) { const i = SHOPS.indexOf(ns), first = !this.kept.includes(i); /* a node saves your place once, on first contact. Passing an old one never moves the checkpoint back */ if (first) { this.kept.push(i); this.home = { x: ns.x, z: ns.z, shop: 1 }; } this.restock(REG[zone(ns.x, ns.z)].kind === 'sac'); this.emit('shop', { i, first, used: this.used.includes(i), wait: Math.ceil(Math.max(0, (this.lock[i] || 0) - this.t)), hurt: this.worn() }); } this.nearShop = ns;
     /* a lymph node heals once, when you step on its cross. */

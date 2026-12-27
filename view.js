@@ -224,6 +224,7 @@ let landV = 0;
 /* ---------- title stage ---------- */
 const stage = new T.Group(); /* everything on the cover that is not already part of the world */
 const course = A.course(scene, lung.fluidTex);
+const padRings = Game.VENTS.map(v => { const m = new T.Mesh(new T.TorusGeometry(1.55, .16, 8, 40), new T.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: .85, fog: true })); m.rotation.x = Math.PI / 2; m.position.set(v.x, height(v.x, v.z) + .4, v.z); m.userData.a = v.a; scene.add(m); return m; }); /* the pads sit under pus or blood until a sac is cleared, so a ring floats on top to show where they are */
 Game.BODY.on = 1; /* everything is built on the still body; from here on the tissue moves */
 /* the cover picture: he stands on firm tissue in the upper bronchiole, back to us, a big gun hanging from his right hand, facing what has filled the airway under the pearl arches */
 const cover = {}; {
@@ -750,7 +751,7 @@ function events() {
     case 'block': if (KINDS[e.kind] ? !KINDS[e.kind].virus : 1) { const n = performance.now(); if (n - (dud.t || 0) > 6000) dud.n = 0; dud.t = n; if (++dud.n === 5 && n > (dud.next || 0) && !tut && mode === 'play') { dud.next = n + 15000; dud.n = 0; toast('That drug is doing nothing. Change your vials', 2.6); vialEl.classList.remove('nudge'); void vialEl.offsetWidth; vialEl.classList.add('nudge'); } } if (Math.random() < .5) num(e.res && e.drug === 2 ? 'Resistant' : 'No effect', e.x, e.y, e.z, 'block'); tone(190, .07, .13, 'square', 150); burst(e.x, e.y, e.z, [0xd6deee], 2, 5, .1); break;
     case 'kill': meet(e.kind); if (e.kind === 'boss' && mode === 'play') break; /* it does not simply burst: the last scene takes over */ if (e.right && e.kind !== 'boss' && !KINDS[e.kind].mini) praise(0, true); burst(e.x, e.y, e.z, KCOL[e.kind], KINDS[e.kind].mini || e.kind === 'boss' ? 160 : e.crit ? 34 : 24, KINDS[e.kind].mini || e.kind === 'boss' ? 17 : 9, KINDS[e.kind].mini || e.kind === 'boss' ? .7 : .3); shock(e.x, e.y, e.z, e.kind === 'boss' ? 14 : 3.4, KCOL[e.kind][1]); tone(200, .16, .28, 'sine', 70); hiss(.16, .26, 900, .8, 300); shake = Math.max(shake, e.kind === 'boss' ? 1 : .16); break;
     case 'fade': meet(e.kind); burst(e.x, e.y, e.z, KCOL[e.kind], 10, 3, .16); break;
-    case 'hazard': toast({ pool: 'Mucus pool. Jump from cell to cell', fold: 'Swollen fold. Jump over it', cilium: 'Sweeping cilium. Jump as it comes round' }[e.what], 2.6); break; case 'dunk': hiss(.3, .3, 500, .8, 180); tone(140, .2, .2, 'sine', 70); burst(p.x, p.y + 1.4, p.z, [0xc9c77a, 0xe6e4a8], 10, 4, .16); break;
+    case 'hazard': toast({ pool: 'Mucus pool. Jump from cell to cell', fold: 'Swollen fold. Jump over it', cilium: 'Sweeping cilium. Jump as it comes round', pad: 'Jump pad ahead. Jump on it for a big leap' }[e.what], 2.6); break; case 'dunk': hiss(.3, .3, 500, .8, 180); tone(140, .2, .2, 'sine', 70); burst(p.x, p.y + 1.4, p.z, [0xc9c77a, 0xe6e4a8], 10, 4, .16); break;
     case 'light': tone(300, .08, .1, 'triangle', 440); break; case 'wind': hiss(.26, .1, 420, .7, 800); hiss(.14, .2, 900, .7, 2200, .36); break; case 'toss': letGo(e.b); bThr = .42; tone(260, .16, .14, 'sine', 130); hiss(.2, .2, 900, .6, 300); break; case 'clink': tone(110, .1, clamp(e.v / 30, .08, .3), 'sine', 60); hiss(.09, clamp(e.v / 40, .06, .22), 700, .9, 260); break; case 'bhit': num(Math.round(e.n), e.x, e.y + .4, e.z, 'crit'); break;
     case 'bang': splash(e.x, e.y, e.z, e.b, e.r); hiss(.045, .5, 3200, .8, 900); hiss(.26, .5, 900, .7, 220, .02); hiss(.4, .26, 520, .9, 160, .1); hiss(.3, .12, 1800, 1.6, 700, .22); tone(150 - e.b * 18, .2, .4, 'sine', 42); shake = Math.max(shake, .4 + e.b * .15); break;
     case 'boom': burst(e.x, e.y, e.z, [DRUGS[e.drug].color, 0xffffff], 34, 13, .32); shock(e.x, e.y + .3, e.z, e.r, DRUGS[e.drug].color); tone(95, .4, .5, 'sine', 32); hiss(.32, .42, 700, .6, 160); shake = Math.max(shake, .4); break;
@@ -871,6 +872,7 @@ let hbPh = 0;
 function body(dt) {
   const B = Game.BODY, U = A.bodyU; if (sim) sim.bodyLive = mode === 'play' || mode === 'demo';
   U.uB0.value.set(B.vol, B.mus, B.musA, B.cg); U.uB1.value.set(B.tR, B.tH, B.tZ, B.tD); U.uB2.value.set(B.sw, B.swZ, B.hb, B.tr); U.uB3.value.set(B.on, A.time.value, -B.flow * .1 + B.gust * .05, 0);
+  for (const r of padRings) { const f = lung.fluid[r.userData.a], y0 = height(r.position.x, r.position.z) + .42; r.position.y = f && f.visible ? Math.max(y0, f.position.y + .05) : y0; r.scale.setScalar(1 + .06 * Math.sin(A.time.value * 3)); }
   for (const m of lung.macs || []) { const u = m.userData; if (u.y0 == null) u.y0 = m.position.y; m.position.y = u.y0 + Game.heave(m.position.x, m.position.z); }
   if (sim && mode === 'play') { const ph = sim.t % .85, p = sim.p, v = clamp(1 - Math.hypot(p.x + 50, p.z - 260) / 150, 0, 1) * .2; if (v > .01) { if (hbPh < .06 && ph >= .06) tone(56, .13, v, 'sine', 36); if (hbPh < .34 && ph >= .34) tone(50, .11, v * .65, 'sine', 34); } hbPh = ph; }
 }
