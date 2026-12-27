@@ -1106,6 +1106,14 @@ function crCup() { let c = $('crCup'); if (c) return c; c = document.createEleme
   document.head.append(st); return c; }
 /* soft music under the credits: the healthy tune of the game, slower */
 function waltz(d, i0 = 0) { const b = 60 / 76; for (let i = i0, t = .1; t < d - 1; i++, t += b) { const c = WELL[Math.floor(i / 4) % 4], k = i % 4; if (!k) tone(c[0], b * 3.6, .11, 'triangle', c[0], t); tone(c[1 + k], b * 1.7, .045, 'sine', undefined, t); if (k % 2) tone(c[1 + (k + 2) % 4] / 2, b * 1.4, .03, 'triangle', undefined, t + b / 2); } }
+/* the same tune plays softly on the start page. Browsers allow sound only after a tap, so it begins with the first one, follows the sound switch, and fades out when the game starts */
+const tune0 = { g: null, next: 0, i: 0 };
+function titleTune() { const T0 = tune0, on = mode === 'title' && !awayOn && ac && ac.state === 'running' && opt.sound;
+  if (!on) { if (T0.g && ac) { const g = T0.g, t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .6); setTimeout(() => g.disconnect(), 900); } T0.g = null; return; }
+  const b = 60 / 76, now = ac.currentTime; if (!T0.g || T0.g.context !== ac) { T0.g = ac.createGain(); T0.g.gain.setValueAtTime(0, now); T0.g.gain.linearRampToValueAtTime(1, now + 1.5); T0.g.connect(lpf); T0.next = now + .15; T0.i = 0; }
+  if (T0.next < now) T0.next = now + .05; while (T0.next < now + .35) { const t = T0.next, i = T0.i, c = WELL[Math.floor(i / 4) % 4], k = i % 4; if (!k) tuneNote(c[0], b * 3.6, .11, 'triangle', t); tuneNote(c[1 + k], b * 1.7, .045, 'sine', t); if (k % 2) tuneNote(c[1 + (k + 2) % 4] / 2, b * 1.4, .03, 'triangle', t + b / 2); T0.i++; T0.next += b; } }
+function tuneNote(f, d, v, type, t) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(tune0.g); o.start(t); o.stop(t + d + .02); }
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (mode === 'title' && opt.sound) audio(); });
 function finSkip() { if (!fz) return; audio(); if (fz.part === 'credits') return crDone(); if (fz.part !== 'calm' || fz.t > .6) { if (fz.part === 'dark' || fz.part === 'room') hush(0); credits(); } }
 $('skipFin').onclick = e => { e.stopPropagation(); finSkip(); }; $('finC').onclick = () => { const k = $('finC').className; if (k !== 'hi' && !k.startsWith('cup')) crDone && crDone(); };
 $('crGo').onclick = e => { e.stopPropagation(); crT.forEach(clearTimeout); crT = []; const f = $('fin'); fz = null; crDone = null; $('finC').hidden = true; $('skipFin').hidden = false; f.className = ''; f.hidden = true; mode = 'play'; finish(); };
@@ -1120,7 +1128,7 @@ function frame(dt) {
   else if (mode === 'dying') fallStep(dt);
   else if (mode === 'mcut') { if (window.MiniCut && MiniCut.step(dt)) return; } else if (mode === 'intro') introStep(dt);
   else if (mode === 'title') { A.time.value += dt; if (awayOn) away = Math.min(1, away + dt / .95); drawCover(A.time.value); if (SLIDE) slideCover(A.time.value); }
-  if (gram.vg) { gram.vg.hidden = mode !== 'title'; const k = W + 'x' + H; if (gram.vk !== k) { gram.vk = k; /* a round field, the same shading as before */ const R = Math.round(Math.sqrt(W * .75 * H * .7)); gram.vg.style.background = `radial-gradient(circle ${R}px at 50% 58%,#0000 55%,#3b2350aa 85%,#1c1028ee 100%)`; } }
+  titleTune(); if (gram.vg) { gram.vg.hidden = mode !== 'title'; const k = W + 'x' + H; if (gram.vk !== k) { gram.vk = k; /* a round field, the same shading as before */ const R = Math.round(Math.sqrt(W * .75 * H * .7)); gram.vg.style.background = `radial-gradient(circle ${R}px at 50% 58%,#0000 55%,#3b2350aa 85%,#1c1028ee 100%)`; } }
   world(dt); paint();
 }
 let lone = 0;
