@@ -17,6 +17,7 @@ NEED = {
     'amber shop, short rows': [('index.html', 'id="shop"'), ('view.js', 'const ROW = ')],
     'quick boots and Adrenaline': [('sim.js', 'nodash'), ('sim.js', "id: 'calm'")],
     'engagement count for daily players': [('view.js', 'engaged(dt)')],
+    'Intraosseous gun and marrow cave (secret shortcut)': [('sim.js', "id: 'io'"), ('sim.js', 'const MARROW'), ('sim.js', 'marrowTick()'), ('art.js', 'if (i === 5)'), ('view.js', 'function plugView()'), ('view.js', 'gun5:')],
     'tip screen': [('index.html', 'buymeacoffee.com/sleepblacksheep')],
     'death rewinds to the last save point, no saving in boss fights': [('sim.js', 'rewind() {'), ('sim.js', 'if (this.ckpt && !this.one) return this.rewind();'), ('sim.js', 'snap() { if (this.mini || this.boss) return false;'), ('view.js', "case 'noSave':"), ('view.js', 'putSave(sim.keep())')],
     'boss themes, silent TB scene': [('view.js', 'function bossMusic(th)'), ('view.js', "mute = !!(sim && sim.boss && sim.boss.st === 'show')")],
