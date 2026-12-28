@@ -1,0 +1,28 @@
+"""Run before every push: fails if a built file has lost something that is already live.
+   python3 tools/check_build.py [FOLDER]   (FOLDER defaults to the repo)
+   Each line is a feature Gene approved and a few exact strings that only exist while it is there.
+   When a feature is added or changed on purpose, update its line here in the same commit."""
+import sys, pathlib
+root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent)
+NEED = {
+    'page head (share card, icons, local fonts)': [('index.html', '<meta property="og:title" content="Gram Slam">'), ('index.html', 'manifest.webmanifest'), ('index.html', 'fonts/pixelify-sans-600.woff2')],
+    'local three.js': [('index.html', '<script src="three.min.js"></script>'), ('three.min.js', 'THREE')],
+    'mini boss scenes and doors': [('index.html', '<script src="minicut.js"></script>'), ('view.js', '/* minicut */'), ('minicut.js', 'MC.demo')],
+    'RIPE key strip (key icon + letters)': [('minicut.js', 'const RIPEG'), ('minicut.js', '#mcKeys .ico')],
+    'four alveoli arenas, jumping microbes': [('sim.js', 'OLD_SAC'), ('sim.js', 'perchOf()'), ('sim.js', 'onTop(e)')],
+    'Gram stain start page': [('view.js', 'slideCover')],
+    'living body (heave, cilia)': [('sim.js', 'heave('), ('sim.js', 'spinReach'), ('art.js', 'spinReach')],
+    'tongue papillae': [('art.js', 'papill')],
+    'amber case and heal windows': [('index.html', 'id="chart"'), ('index.html', 'Heal now')],
+    'amber shop, short rows': [('index.html', 'id="shop"'), ('view.js', 'const ROW = ')],
+    'quick boots and Adrenaline': [('sim.js', 'nodash'), ('sim.js', "id: 'calm'")],
+    'engagement count for daily players': [('view.js', 'engaged(dt)')],
+    'tip screen': [('index.html', 'buymeacoffee.com/sleepblacksheep')],
+}
+miss = []
+for feat, checks in NEED.items():
+    for f, s in checks:
+        p = root / f
+        if not p.exists() or s not in p.read_text(errors='ignore'): miss.append(f'{feat}: {f} lacks {s!r}')
+if miss: print('MISSING, do not push:\n  ' + '\n  '.join(miss)); sys.exit(1)
+print(f'check_build: all {sum(map(len, NEED.values()))} checks pass')
