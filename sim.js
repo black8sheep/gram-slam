@@ -139,6 +139,8 @@ function tongueH(x, z) { const K0 = tongueK(x, z), K = mix(K0, smooth(.02, .3, K
 /* the height of the tongue's top near here: found by stepping in from its edge until well on it */
 function tongueTop(x, z) { for (let n = 0; n < 14 && tongueK(x, z) < .7; n++) { const e = .15, gx = tongueK(x + e, z) - tongueK(x - e, z), gz = tongueK(x, z + e) - tongueK(x, z - e), g = hyp(gx, gz) || 1; x += gx / g * .3; z += gz / g * .3; } return height(x, z); }
 /* the front half of the tongue is free of the floor (Gene): 0 where it is joined on, 1 where there is open space under it */
+/* mouth microbes stay up on the tongue (Gene): never down in the groove around it or tucked under its edge */
+function onTongue(o) { for (let n = 0, k = tongueK(o.x, o.z); n < 40 && k < .62; n++, k = tongueK(o.x, o.z)) { const e = .15, gx = tongueK(o.x + e, o.z) - tongueK(o.x - e, o.z), gz = tongueK(o.x, o.z + e) - tongueK(o.x, o.z - e), g = Math.hypot(gx, gz); if (g < 1e-4) { o.x *= .9; o.z = -300 + (o.z + 300) * .9; continue; } o.x += gx / g * .25; o.z += gz / g * .25; } return o; }
 const freeT = z => smooth(-298, -307, z);
 /* the floor of the mouth as drawn: under the free half of the tongue it lies at the level of the groove, with the frenulum running up the middle. He walks on the tongue's top (height), never down here */
 function floorAt(x, z) { if (z >= -296) return height(x, z); const f = freeT(z); return height(x, z) - f * (tongueH(x, z) + 1.9 * smooth(-262, -284, z)) + f * .9 * Math.exp(-x * x / 1.4) * smooth(-318, -306, z); }
@@ -414,6 +416,7 @@ class Sim {
 
   /* ---------- enemies ---------- */
   spawn(kind, x, z, extra) {
+    if (z < -268) ({ x, z } = onTongue({ x, z })); /* mouth spawns land on the tongue (Gene) */
     const K = KINDS[kind]; this.seen[kind] = 1; const hides = { pneumo: .7, hflu: .55, staph: .55, mssa: .4, kleb: .3, esbl: .3 }[kind] || 0;
     const e = { id: this.id++, kind, r: K.r, hp: K.hp, max: K.hp, x, z, y: height(x, z), vx: 0, vz: 0, a: this.rnd() * TAU, t: this.rnd() * 9, st: 'rise', tm: .7, cd: 1 + this.rnd() * 1.5, slow: 0, flash: 0, dir: this.rnd() < .5 ? 1 : -1, h: 0, vh: 0, run: this.rnd() * TAU, hop: 1 + this.rnd() * 2, dodge: 0, chase: 0, shoot: this.rnd() < ({ pertussis: .45, myco: .55, pneumo: .4, staph: .5, mssa: .2 }[kind] || 0), hide: this.rnd() < hides ? 1 + this.rnd() * 2 : 0, ...extra };
     e.dp = this.stageAt(x, z); this.en.push(e); this.emit('spawn', { x, y: e.y, z, kind }); return e;
@@ -677,8 +680,7 @@ class Sim {
       if (R > lim2 && R > 1e-3) { o.x = dx / R * lim2; o.z = -304 + dz / R * lim2; } 
       /* the space under the free front of the tongue is closed to him (Gene): below its top he is held out at its edge */
       if (freeT(o.z) > .05 && tongueK(o.x, o.z) > .04 && o.y < tongueTop(o.x, o.z) - .15) for (let n = 0; n < 8 && tongueK(o.x, o.z) > .04; n++) { const e = .15, gx = tongueK(o.x + e, o.z) - tongueK(o.x - e, o.z), gz = tongueK(o.x, o.z + e) - tongueK(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * .25; o.z -= gz / g * .25; } }
-    if (!player && o.z < -296 && freeT(o.z) > .05) { /* microbes keep off the free tongue's edge too: down in the groove beside it, where he can follow, or up on top, never tucked under the lip */
-      for (let n = 0, k = tongueK(o.x, o.z); n < 8 && k > .04 && k < .5; n++, k = tongueK(o.x, o.z)) { const e = .15, gx = tongueK(o.x + e, o.z) - tongueK(o.x - e, o.z), gz = tongueK(o.x, o.z + e) - tongueK(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * .25; o.z -= gz / g * .25; } }
+    if (!player && o.z < -268 && !o.boss) onTongue(o); /* mouth microbes stay up on the tongue, where he can see them (Gene) */
     if (o.boss && onSpine(o.x, o.z).d < 1.5) return; const lim = -.6 - r - (player ? 1.3 * smooth(-258, -268, o.z) : 0), s = sdf(o.x, o.z);
     if (s > lim) { const e = .3, gx = sdf(o.x + e, o.z) - sdf(o.x - e, o.z), gz = sdf(o.x, o.z + e) - sdf(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * (s - lim); o.z -= gz / g * (s - lim); return true; }
   }
