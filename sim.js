@@ -135,7 +135,7 @@ function onSpine(x, z) { let b = null; for (let i = 1; i < SPINE.length; i++) { 
 function atSpine(s) { let i = 1; while (i < SPINE.length - 1 && s > SPINE[i].s) i++; const A = SPINE[i - 1], B = SPINE[i], t = clamp((s - A.s) / (B.s - A.s), 0, 1); return { x: mix(A.x, B.x, t), z: mix(A.z, B.z, t) }; }
 const tipZ = x => -325 + x * x / 24; /* where the front of the tongue rounds off */
 /* how much of the tongue is here, 1 on it, 0 on the floor of the mouth around it */
-const tongueK = (x, z) => { const W = mix(10.5, 15, smooth(-322, -294, z)), zf = tipZ(x); return Math.exp(-(Math.abs(x / W) ** 3.2)) * smooth(zf - 2, zf + 3.8, z); };
+const tongueK = (x, z) => { const W = mix(13.5, 18, smooth(-322, -294, z)), zf = tipZ(x); return Math.exp(-(Math.abs(x / W) ** 6)) * smooth(zf - 1.2, zf + 2.6, z); }; /* steep sides, so it stands up from the floor of the mouth as its own body (Gene) */
 const UV = { z: -262, swing: .5 }, FOLD_Z = N.lar.z; /* the uvula and the vocal folds */
 function segT(px, pz, a, b) { const dx = b.x - a.x, dz = b.z - a.z; return clamp(((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz), 0, 1); }
 const segD = (px, pz, s, t) => hyp(px - mix(s.a.x, s.b.x, t), pz - mix(s.a.z, s.b.z, t));
@@ -159,7 +159,7 @@ function tube(x, z) {
 const half = (D, R) => { D = clamp(D, 0, R); return Math.sqrt(D * (2 * R - D)); };
 function height(x, z) {
   const sd = sdf(x, z), k = Math.max(0, sd + 6);
-  let tongue = 0; if (z < -262) { const K = tongueK(x, z); tongue = smooth(-262, -284, z) * (3.4 * K * mix(.72, 1, smooth(-325, -302, z)) - .8 * Math.exp(-((x / 1.6) ** 2)) * K - .7 * (1 - K)); } /* shaped like a real tongue (Gene): it narrows and thins toward a rounded tip that curves back from the teeth, its sides roll down at the edges, and the floor of the mouth lies a little lower around it */
+  let tongue = 0; if (z < -262) { const K = tongueK(x, z); tongue = smooth(-262, -284, z) * (3.4 * K * mix(.72, 1, smooth(-325, -302, z)) - .8 * Math.exp(-((x / 1.6) ** 2)) * K - 1.9 * (1 - K)); } /* shaped like a real tongue (Gene): it narrows and thins toward a rounded tip that curves back from the teeth, its sides roll down at the edges, and the floor of the mouth lies a little lower around it */
   let rise = k * k * .1; if (k > 0) { const T = tube(x, z); if (T) { const c = LOW * T.R, u = sd < 0 ? c - half(-sd, T.R) : c + sd * 1.5; rise = mix(rise, -smin(-u, 0, 1.6), T.a); } }
   return base(x, z) + tongue + .35 * Math.sin(x * .19) * Math.cos(z * .17) + .2 * Math.sin(x * .41 + z * .33) + rise - dipAt(x, z) + (BODY.on ? heave(x, z) : 0);
 }
@@ -243,7 +243,7 @@ const SOLIDS = [], VENTS = [], OLD_SAC = []; /* OLD_SAC: the cells the sacs used
   const r = rng(77);
   /* mouth: teeth around the rim, taste buds on the tongue, tonsils, epiglottis */
   for (const k of TEETH) SOLIDS.push({ type: 'tooth', x: Math.sin(k.a) * k.q, z: -304 + Math.cos(k.a) * k.q, r: k.w * .52, h: k.h, ph: k.a, k });
-  for (const [x, z] of [[-13, -312], [12, -313], [-16, -299], [15.5, -300], [-6.5, -318], [6, -309], [16, -289], [-13, -287], [8.5, -303]]) SOLIDS.push({ type: 'fungi', x, z, r: 1.5, h: 2.5, ph: x });
+  for (const [x, z] of [[-11.5, -312], [12, -313], [-14, -299], [13.5, -300], [-6.5, -318], [6, -309], [14, -289], [-13, -287], [8.5, -303]] /* the outer ones sit a little inward, on the tongue rather than its sloping side */) SOLIDS.push({ type: 'fungi', x, z, r: 1.5, h: 2.5, ph: x });
   for (let i = -3; i <= 3; i++) if (i) SOLIDS.push({ type: 'vallate', x: i * 4.6, z: -272 - Math.abs(i) * 3.1, r: 1.35, h: 1.5, ph: i }); /* spaced so he can walk between them (Gene) */
   for (const k of [-1, 1]) SOLIDS.push({ type: 'tonsil', x: k * 13.2, z: -250, r: 4, h: 8, ph: k }); SOLIDS.push({ type: 'epi', x: 0, z: warp(0, -215)[1], r: 2.6, h: 7, ph: 0 });
   for (const s of SHOPS) { const e = SEGS.reduce((b, q) => { const t = segT(s.x, s.z, q.a, q.b), x = mix(q.a.x, q.b.x, t), z = mix(q.a.z, q.b.z, t), d = hyp(x - s.x, z - s.z); return d < b.d ? { d, x, z } : b; }, { d: 1e9 }); if (s.z > FAR) { e.x = s.x; e.z = s.z + 9; } s.face = Math.atan2(e.x - s.x, e.z - s.z); s.px = s.x + Math.sin(s.face) * 5; s.pz = s.z + Math.cos(s.face) * 5; }
@@ -325,6 +325,8 @@ const WALLS = '-662:-8,1,9 -3,7,9 8,1,8;-661:-14,1,8 -13,6,9 -4,3,9 -1,2,4 1,4,9
 /* the vallate papillae were moved apart so he can walk between them (Gene): clear their old cells and stamp the new ones */
 for (let i = -3; i <= 3; i++) if (i) { const ox = i * 4.4, oz = -272 - Math.abs(i) * 3, R = 3.5; for (let j = Math.floor((oz - R) * 2); j <= Math.ceil((oz + R) * 2); j++) for (let k = Math.floor((ox - R) * 2); k <= Math.ceil((ox + R) * 2); k++) if (hyp(k / 2 - ox, j / 2 - oz) < R) SOLID.delete((j + 2000) * 4000 + k + 2000); }
 for (const q of SOLIDS) if (q.type === 'vallate') { const R = q.r * .95; for (let j = Math.floor((q.z - R) * 2); j <= Math.ceil((q.z + R) * 2); j++) for (let k = Math.floor((q.x - R) * 2); k <= Math.ceil((q.x + R) * 2); k++) if (hyp(k / 2 - q.x, j / 2 - q.z) < R) SOLID.set((j + 2000) * 4000 + k + 2000, q.h * .86); }
+/* those fungiform papillae moved inward with the tongue's new edge: move their cells too */
+for (const [ox, oz, nx, nz] of [[-13, -312, -11.5, -312], [-16, -299, -14, -299], [15.5, -300, 13.5, -300], [16, -289, 14, -289]]) { const di = Math.round((nx - ox) * 2), dj = Math.round((nz - oz) * 2), got = []; for (let j = Math.floor((oz - 2.6) * 2); j <= Math.ceil((oz + 2.6) * 2); j++) for (let i = Math.floor((ox - 2.6) * 2); i <= Math.ceil((ox + 2.6) * 2); i++) { const k = (j + 2000) * 4000 + i + 2000; if (hyp(i / 2 - ox, j / 2 - oz) < 2.6 && SOLID.has(k)) { got.push([i, j, SOLID.get(k)]); SOLID.delete(k); } } for (const [i, j, t] of got) SOLID.set((j + dj + 2000) * 4000 + i + di + 2000, t); }
 for (const q of OLD_SAC) { const R = q.r * 1.5 + 1; for (let j = Math.floor((q.z - R) * 2); j <= Math.ceil((q.z + R) * 2); j++) for (let i = Math.floor((q.x - R) * 2); i <= Math.ceil((q.x + R) * 2); i++) if (hyp(i / 2 - q.x, j / 2 - q.z) < R) SOLID.delete((j + 2000) * 4000 + i + 2000); }
 
 class Sim {
