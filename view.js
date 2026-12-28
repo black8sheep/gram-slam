@@ -920,7 +920,7 @@ const haze = A.C(0xb08abc); let tint = 1e9;
 let hbQ = [], hbK = 0, hbClk = 0; /* heartbeats the monitor has scheduled, and how hard the last one shook the world */
 function body(dt) {
   const B = Game.BODY, U = A.bodyU; if (sim) sim.bodyLive = mode === 'play' || mode === 'demo';
-  U.uB0.value.set(B.vol, B.mus, B.musA, B.cg); U.uB1.value.set(B.tR, B.tH, B.tZ, B.tD); U.uB2.value.set(B.sw, B.swZ, B.hb, B.tr); U.uB3.value.set(B.on, A.time.value, -B.flow * .1 + B.gust * .05, 0);
+  U.uB0.value.set(B.vol, B.mus, B.musA, B.cg); U.uB1.value.set(B.tR, B.tH, B.tZ, B.tD); U.uB2.value.set(B.sw, B.swZ, B.hb, B.tr); U.uB3.value.set(B.on, A.time.value, -B.flow * .1 + B.gust * .05, B.tF);
   for (const m of lung.macs || []) { const u = m.userData; if (u.y0 == null) u.y0 = m.position.y; m.position.y = u.y0 + Game.heave(m.position.x, m.position.z); }
   /* every heartbeat of the monitor shakes the world: walls, cells, microbes and the view. It speeds up as Immunity falls, because the monitor does */
   let fire = 0; if (sim && mode === 'play') { if (ac && opt.sound && !quiet) { while (hbQ.length && hbQ[0] <= ac.currentTime) { hbQ.shift(); fire++; } } else { hbQ.length = 0; hbClk += dt * bpm(clamp(sim.p.hp / sim.p.max, 0, 1)) / 60; if (hbClk >= 1) { hbClk -= 1; fire++; } } } else hbQ.length = 0;

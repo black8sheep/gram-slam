@@ -9,7 +9,7 @@ const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); /* also 
    how far the floor rises and the roof comes down at a point, and art.js draws the very same sums on the GPU, so what you see is what you stand on.
    vol: lung volume, -1 empty to 1 full. mus: phase of the smooth muscle waves. cg: cough squeeze. tR, tH, tZ, tD: the tongue rolling to one side,
    a hump running back along it and where it is, a groove down its middle. sw, swZ: the swallowing squeeze and where it is. hb: heartbeat. tr: the folds humming */
-const BODY = { on: 0, vol: 0, flow: 0, mus: 0, musA: 1, cg: 0, gust: 0, tR: 0, tH: 0, tZ: -322, tD: 0, sw: 0, swZ: -280, hb: 0, tr: 0, hum: 0, pal: 0, t: 0 };
+const BODY = { on: 0, vol: 0, flow: 0, mus: 0, musA: 1, cg: 0, gust: 0, tR: 0, tH: 0, tZ: -322, tD: 0, tF: 0, sw: 0, swZ: -280, hb: 0, tr: 0, hum: 0, pal: 0, t: 0 };
 
 /* Ammo is the drug. Three vials, each loaded with one of three drugs; DRUGS[i] is whatever is in vial i now */
 const Med = typeof module !== 'undefined' && module.exports ? require('./med.js') : root.Med, { VIALS, DRUG, RX, AS, PATIENTS, firstFor } = Med;
@@ -133,6 +133,9 @@ const away = (i, x, z) => { if (i !== 12) return hyp(x - REG[i].at.x, z - REG[i]
 const SPINE = CAVE.slice().sort((a, b) => a.x - b.x); SPINE.forEach((q, i) => q.s = i ? SPINE[i - 1].s + hyp(q.x - SPINE[i - 1].x, q.z - SPINE[i - 1].z) : 0);
 function onSpine(x, z) { let b = null; for (let i = 1; i < SPINE.length; i++) { const A = SPINE[i - 1], B = SPINE[i], t = segT(x, z, A, B), X = mix(A.x, B.x, t), Z = mix(A.z, B.z, t), d = hyp(x - X, z - Z); if (!b || d < b.d) b = { d, x: X, z: Z, s: mix(A.s, B.s, t) }; } return b; }
 function atSpine(s) { let i = 1; while (i < SPINE.length - 1 && s > SPINE[i].s) i++; const A = SPINE[i - 1], B = SPINE[i], t = clamp((s - A.s) / (B.s - A.s), 0, 1); return { x: mix(A.x, B.x, t), z: mix(A.z, B.z, t) }; }
+const tipZ = x => -325 + x * x / 24; /* where the front of the tongue rounds off */
+/* how much of the tongue is here, 1 on it, 0 on the floor of the mouth around it */
+const tongueK = (x, z) => { const W = mix(10.5, 15, smooth(-322, -294, z)), zf = tipZ(x); return Math.exp(-(Math.abs(x / W) ** 3.2)) * smooth(zf - 2, zf + 3.8, z); };
 const UV = { z: -262, swing: .5 }, FOLD_Z = N.lar.z; /* the uvula and the vocal folds */
 function segT(px, pz, a, b) { const dx = b.x - a.x, dz = b.z - a.z; return clamp(((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz), 0, 1); }
 const segD = (px, pz, s, t) => hyp(px - mix(s.a.x, s.b.x, t), pz - mix(s.a.z, s.b.z, t));
@@ -156,7 +159,7 @@ function tube(x, z) {
 const half = (D, R) => { D = clamp(D, 0, R); return Math.sqrt(D * (2 * R - D)); };
 function height(x, z) {
   const sd = sdf(x, z), k = Math.max(0, sd + 6);
-  let tongue = 0; if (z < -262) tongue = smooth(-262, -284, z) * (3.4 * Math.exp(-((x / 15) ** 2)) - .8 * Math.exp(-((x / 1.6) ** 2))) * smooth(-332, -318, z);
+  let tongue = 0; if (z < -262) { const K = tongueK(x, z); tongue = smooth(-262, -284, z) * (3.4 * K * mix(.72, 1, smooth(-325, -302, z)) - .8 * Math.exp(-((x / 1.6) ** 2)) * K - .7 * (1 - K)); } /* shaped like a real tongue (Gene): it narrows and thins toward a rounded tip that curves back from the teeth, its sides roll down at the edges, and the floor of the mouth lies a little lower around it */
   let rise = k * k * .1; if (k > 0) { const T = tube(x, z); if (T) { const c = LOW * T.R, u = sd < 0 ? c - half(-sd, T.R) : c + sd * 1.5; rise = mix(rise, -smin(-u, 0, 1.6), T.a); } }
   return base(x, z) + tongue + .35 * Math.sin(x * .19) * Math.cos(z * .17) + .2 * Math.sin(x * .41 + z * .33) + rise - dipAt(x, z) + (BODY.on ? heave(x, z) : 0);
 }
@@ -188,6 +191,7 @@ function bodyAt(x, z) {
   /* the heartbeat is only drawn (art.js): a floor that thumped under him seventy times a minute would only make the view bob */
   let f = 0;
   if (z < -263 && z > -330) { const r = hyp(x, (z + 298) / 1.35); if (r < 20) { const tm = smooth(20, 12, r) * smooth(-263, -271, z); f = tm * (B.tR * x / 12 + B.tH * Math.exp(-(((z - B.tZ) / 6) ** 2)) * Math.exp(-x * x / 81) - B.tD * Math.exp(-x * x / 25)); } }
+  if (B.tF && z > -334 && z < -310) f += B.tF * Math.exp(-(((z - tipZ(x) - 2.6) / 3.2) ** 2)) * Math.exp(-x * x / 42); /* the very tip flicks up as the tongue moves (Gene) */
   BF = f; BS = s; BK = mix(2, 3, sac);
 }
 /* how far the floor has moved, and how far the roof */
@@ -560,15 +564,15 @@ class Sim {
       if (!E.cough && !E.hum && (k === 'trachea' || k === 'bronchus' || k === 'larynx') && z > -70 && (D.cough -= dt) <= 0) { D.cough = 45 + this.rnd() * 25; start('cough', 2.9); }
     }
     if (live && !D.seen.cilia && k === 'trachea' && p.ground) { D.seen.cilia = 1; this.emit('body', { what: 'cilia', first: true }); }
-    let close = 0, tR = 0, tH = 0, tZ = -322, tD = 0, sw = 0, swZ = -280, pal = 0, hum = 0, cg = 0, gust = 0; D.blastNow = false;
+    let close = 0, tR = 0, tH = 0, tZ = -322, tD = 0, tF = 0, sw = 0, swZ = -280, pal = 0, hum = 0, cg = 0, gust = 0; D.blastNow = false;
     for (const n in E) { const e = E[n], u = t - e.t0; if (u > e.len || u < 0) { delete E[n]; continue; }
       if (n === 'tongue') { const a = env(u, .45, 1, 1.9, 2.7), tw = u < .5 ? Math.sin(u * 45) * .07 * smooth(0, .2, u) : 0; /* a quiver first */
-        if (e.kind === 'roll') tR = e.side * (1.3 * a + tw); else if (e.kind === 'dip') { tD = 1.2 * a; tR = tw; } else { tH = 2.2 * env(u, .45, .9, 2, 2.6); tZ = mix(-324, -272, smooth(.5, 2.3, u)); tR = tw; } }
-      if (n === 'swallow') { tH = Math.max(tH, 2.4 * env(u, .2, .6, 1.2, 1.6)); if (u < 1.6) tZ = mix(-324, -270, smooth(.2, 1.4, u)); pal = env(u, .3, .8, 2.2, 2.8); sw = 1.5 * env(u, .9, 1.2, 2.4, 2.8); swZ = mix(-276, -150, smooth(1, 2.7, u)); close = Math.max(close, env(u, .7, 1, 2.6, 3.1)); }
+        tF = 1.7 * env(u, .4, .62, .8, 1.15) + .9 * env(u, 1.7, 1.9, 2.05, 2.45); if (e.kind === 'roll') tR = e.side * (1.3 * a + tw); else if (e.kind === 'dip') { tD = 1.2 * a; tR = tw; } else { tH = 2.2 * env(u, .45, .9, 2, 2.6); tZ = mix(-324, -272, smooth(.5, 2.3, u)); tR = tw; } }
+      if (n === 'swallow') { tH = Math.max(tH, 2.4 * env(u, .2, .6, 1.2, 1.6)); tF = Math.max(tF, 1.4 * env(u, 0, .18, .35, .7)); if (u < 1.6) tZ = mix(-324, -270, smooth(.2, 1.4, u)); pal = env(u, .3, .8, 2.2, 2.8); sw = 1.5 * env(u, .9, 1.2, 2.4, 2.8); swZ = mix(-276, -150, smooth(1, 2.7, u)); close = Math.max(close, env(u, .7, 1, 2.6, 3.1)); }
       if (n === 'hum') { hum = env(u, 0, .25, 1.55, 1.9); close = Math.max(close, hum * .92); }
       if (n === 'cough') { close = Math.max(close, env(u, .95, 1.1, 1.3, 1.38)); gust = -1.4 * env(u, 0, .4, .7, 1) + 22 * env(u, 1.35, 1.4, 1.6, 1.85); cg = .35 * env(u, .95, 1.2, 1.3, 1.4) + 1.2 * env(u, 1.33, 1.48, 1.6, 2.1); if (u >= 1.35 && !e.blew) { e.blew = 1; D.blastNow = true; this.emit('body', { what: 'blast' }); } }
     }
-    Object.assign(B, { tR, tH, tZ, tD, sw, swZ, pal, hum, tr: 0, cg, gust }); /* the folds let air rush through rather than buzz, so the floor does not tremble */
+    Object.assign(B, { tR, tH, tZ, tD, tF, sw, swZ, pal, hum, tr: 0, cg, gust }); /* the folds let air rush through rather than buzz, so the floor does not tremble */
     /* the vocal folds part wide as he breathes in and shut as he breathes out, so the way through the larynx opens and closes every breath */
     this.fold = mix(mix(.6, 5.6, smooth(-.55, .15, this.breath)), .6, close); B.fw = this.fold;
     if (this.fold < 1.1) { if (!this.fsh) { this.fsh = 1; if (Math.abs(p.z - FOLD_Z) < 70) this.emit('folds', { first: !D.seen.folds, near: Math.abs(p.z - FOLD_Z) < 14 }); D.seen.folds = 1; } } else if (this.fold > 1.8) this.fsh = this.fhit = 0;
@@ -611,7 +615,7 @@ class Sim {
     if (p.dash <= 0) p.vy -= G * (1 - .28 * Math.max(0, this.breath)) * dt;
     if (p.on && p.ground) { p.x += p.on.dx; p.z += p.on.dz; } /* a drifting cell carries him along */
     /* the body moves him: breath and coughs push, the cilia carry him toward the throat, and floor that tilts or swells under him tips him along. In the air he is blown more */
-    let bx = 0, bz = 0; if (BODY.on && !this.over && !this.free) { const d = drift(p.x, p.z, p.ground, true), ev = BODY.tR || BODY.tH || BODY.tD || BODY.sw || BODY.cg; if (p.ground && !ev) { bx = d.x; bz = d.z; } else if (p.ground) { const q = .6, gx = (heave(p.x + q, p.z) - heave(p.x - q, p.z)) / (2 * q), gz = (heave(p.x, p.z + q) - heave(p.x, p.z - q)) / (2 * q); bx = d.x - gx * 9; bz = d.z - gz * 9; } else { p.vx += d.x * 1.6 * dt; p.vz += d.z * 1.6 * dt; } }
+    let bx = 0, bz = 0; if (BODY.on && !this.over && !this.free) { const d = drift(p.x, p.z, p.ground, true), ev = BODY.tR || BODY.tH || BODY.tD || BODY.tF || BODY.sw || BODY.cg; if (p.ground && !ev) { bx = d.x; bz = d.z; } else if (p.ground) { const q = .6, gx = (heave(p.x + q, p.z) - heave(p.x - q, p.z)) / (2 * q), gz = (heave(p.x, p.z + q) - heave(p.x, p.z - q)) / (2 * q); bx = d.x - gx * 9; bz = d.z - gz * 9; } else { p.vx += d.x * 1.6 * dt; p.vz += d.z * 1.6 * dt; } }
     const px0 = p.x, pz0 = p.z; p.x += (p.vx + bx) * dt; p.z += (p.vz + bz) * dt; p.y += p.vy * dt; const px1 = p.x, pz1 = p.z; this.collide(p, .5, true); this.solid(p); if (sdf(p.x, p.z) > -.4) { p.x = px0; p.z = pz0; }
     for (const q of OB.ridges) { const dx = p.x - q.x, dz = p.z - q.z, d = dx * q.ux + dz * q.uz; if (Math.abs(d) > 1.7 || hyp(dx, dz) > q.w + 2) continue; if (p.y < height(p.x, p.z) + q.h - .5) { const was = (px0 - q.x) * q.ux + (pz0 - q.z) * q.uz, to = (was < 0 ? -1 : 1) * 1.7; p.x += q.ux * (to - d); p.z += q.uz * (to - d); } }
     /* wedged between a cell and the wall: if no direction gives at all, he squeezes out to the nearest open floor */
@@ -658,7 +662,10 @@ class Sim {
       const dx = o.x - q.x, dz = o.z - q.z, d = hyp(dx, dz), m = q.r + r;
       if (d < m && (player ? o.y < q.top - .9 : true) && d > 0) { o.x = q.x + dx / d * m; o.z = q.z + dz / d * m; }
     }
-    if (o.boss && onSpine(o.x, o.z).d < 1.5) return; const lim = -.6 - r, s = sdf(o.x, o.z);
+    if (player && o.z < -258) { /* in the mouth he stays on the tongue and the floor beside it: clear of the cheeks' inward bulge, never over the teeth or up behind the last molars into the gums (Gene) */
+      const dx = o.x, dz = o.z + 304, R = hyp(dx, dz), a = Math.abs(Math.atan2(dx, dz)), k = smooth(1.15, 1.3, a), lim2 = mix(99, 21.7, k); /* the teeth make a wall all round, however high the tongue throws him */
+      if (R > lim2 && R > 1e-3) { o.x = dx / R * lim2; o.z = -304 + dz / R * lim2; } }
+    if (o.boss && onSpine(o.x, o.z).d < 1.5) return; const lim = -.6 - r - (player ? 1.3 * smooth(-258, -268, o.z) : 0), s = sdf(o.x, o.z);
     if (s > lim) { const e = .3, gx = sdf(o.x + e, o.z) - sdf(o.x - e, o.z), gz = sdf(o.x, o.z + e) - sdf(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * (s - lim); o.z -= gz / g * (s - lim); return true; }
   }
   /* keeps the player out of everything he can see, whatever its shape */
@@ -992,6 +999,6 @@ class Bot {
 }
 /* how far each sweeping cilium reaches in a given direction: it stops just short of the wall instead of passing into it (Gene) */
 const spinReach = (q, th) => { if (!q.R) { q.R = new Float32Array(256); const y0 = flat(q.x, q.z); for (let i = 0; i < 256; i++) { const a = i / 256 * TAU, sx = Math.sin(a), cz = Math.cos(a); let r = q.len; for (let d = 1; d <= q.len + .6; d += .1) if (flat(q.x + sx * d, q.z + cz * d) - y0 > .8 || sdf(q.x + sx * d, q.z + cz * d) > -2.4) { r = Math.min(q.len, d - .7); break; } q.R[i] = Math.max(2, r); } } const f = ((th / TAU) % 1 + 1) % 1 * 256, i = f | 0, t = f - i; return q.R[i] * (1 - t) + q.R[(i + 1) & 255] * t; };
-const api = { spinReach, BODY, heave, roof, flat, drift, airway, warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, LOCKS, EXIT, MINI, CAVE, onSpine, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
+const api = { tipZ, tongueK, spinReach, BODY, heave, roof, flat, drift, airway, warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, LOCKS, EXIT, MINI, CAVE, onSpine, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(typeof self !== 'undefined' ? self : this);
