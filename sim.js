@@ -23,7 +23,7 @@ const GUNS = [
   { id: 'infuser', name: 'Rapid infuser', role: 'Thin, very fast stream for one big target, slows you', rate: .055, dmg: 8, use: 1, mag: 90, load: 2.6, speed: 84, r: .11, spread: .035, crit: 2, range: 46, spin: .45, heavy: .62, cost: 480 },
   { id: 'bolus', name: 'Bolus cannon', role: 'Lobs a drip bag that bursts over a group', rate: 1.05, dmg: 62, use: 8, mag: 3, load: 2.1, speed: 34, r: .55, spread: 0, crit: 1.5, range: 40, splash: 6, arc: 14, cost: 560 },
   /* the last resort, when no vein can be found: a needle drilled straight into the marrow. Near the best of every gun, 2 doses a shot. Found in the marrow cave, or bought with a near-perfect run's antigen */
-  { id: 'io', name: 'Intraosseous', role: 'Drills through a line of microbes, hard and fast', clue: 'Where the lower airways nearly meet, a wall is cracked.', secret: 1, rate: .1, dmg: 24, use: 2, mag: 40, load: 1.3, speed: 82, r: .15, spread: .012, crit: 3.1, range: 56, pierce: 6, spin: .15, cost: 6000 }
+  { id: 'io', name: 'Intraosseous', role: 'Drills through a line of microbes, hard and fast', clue: 'Where the lower airways nearly meet, a wall is cracked.', secret: 1, rate: .1, dmg: 24, use: 2, mag: 40, load: 1.3, speed: 82, r: .15, spread: .012, crit: 3.1, range: 56, pierce: 6, spin: .15, cost: 9000 }
 ];
 const NOZZLES = [
   { id: 'std', name: 'Standard tip' },
@@ -471,8 +471,8 @@ class Sim {
   /* he falls where he stands. With a death scene on screen the game waits there until rise() is called */
   down() { const p = this.p, lost = 0; this.stats.downs++; this.fallen = true; p.hp = 0; p.bomb = -1; p.bw = 0; p.dash = 0; this.healing = false; this.emit('down', { lost, by: this.cause || '', zone: zone(p.x, p.z) }); if (this.one) this.over = 'dead'; /* One Shot: a single down ends the run. Full Code: back up at the last lymph node */ else if (!this.o.scene) this.rise(); }
   /* a save point: everything as it is now. Never during a boss fight, so a rewind always brings the boss back whole, with its scene */
-  snap() { if (this.mini || this.boss) return false; this.ckpt = JSON.parse(JSON.stringify(this.save())); return true; }
-  fighting() { return !!(this.mini || this.boss); }
+  snap() { if (this.fighting()) return false; this.ckpt = JSON.parse(JSON.stringify(this.save())); return true; }
+  fighting() { return !!(this.mini || this.boss || this.marrow === 1 || this.marrow === .5); } /* the marrow guardian counts as a boss fight too */
   /* what to keep if the page closes: during a boss fight, the save point before it */
   keep() { return this.fighting() && this.ckpt ? this.ckpt : this.save(); }
   /* after a down, back in time to the last save point: Immunity, antigen, doses, guns, every colony and every boss as they were then. Only the record of the run (time, downs, kills) carries on */
@@ -681,7 +681,9 @@ class Sim {
   onTop(e) { const q = e.perch || e.jq; if (!q) return 0; if (hyp(e.x - q.x, e.z - q.z) > q.r + .15) { e.perch = null; return 0; } const top = q.top - ground(e.x, e.z); return e.perch === q || e.h >= top - .6 ? top : 0; }
   hitPlug(q, n) { q.hp -= n; this.emit('plugHit', { i: this.plugs.indexOf(q), x: q.x, z: q.z, y: height(q.x, q.z) + 2 }); if (q.hp <= 0) { q.open = true; this.emit('plugOpen', { i: this.plugs.indexOf(q), x: q.x, z: q.z, y: height(q.x, q.z) + 2 }); } }
   /* he steps into the cave for the first time: its guardian, S. aureus in the marrow, rises with a few smaller cocci */
-  marrowTick() { if (this.marrow || this.over || this.boss || this.mini) return; const p = this.p; if (hyp(p.x - MARROW.x, p.z - MARROW.z) > MARROW.r - 3) return; this.marrow = 1;
+  marrowTick() { if (this.marrow === .5 && this.t >= this.marrowAt) return this.marrowRise(); if (this.marrow || this.over || this.boss || this.mini) return; const p = this.p; if (hyp(p.x - MARROW.x, p.z - MARROW.z) > MARROW.r - 3) return;
+    /* like the lobe guardians: his place is saved the moment he walks in, and the guardian rises a moment later. A down in the fight comes back here, with the guardian whole */ this.home = { x: p.x, z: p.z }; this.snap(); this.marrow = .5; this.marrowAt = this.t + 2.6; this.emit('saved', { boss: 1 }); }
+  marrowRise() { this.marrow = 1;
     const g = this.spawn('mssa', MARROW.x, MARROW.z, { guard: 1 }); g.hp = g.max = Math.round(KINDS.mssa.hp * 14 * (L0(this) > 1 ? .78 : L0(this) < 1 ? 1.25 : 1)); g.shoot = true; g.r = KINDS.mssa.r * 2;
     for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + .5; this.spawn('staph', MARROW.x + Math.sin(a) * 7, MARROW.z + Math.cos(a) * 7); } this.emit('marrow', { x: MARROW.x, z: MARROW.z }); }
   collide(o, r, player) {

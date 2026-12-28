@@ -19,12 +19,13 @@ NEED = {
     'engagement count for daily players': [('view.js', 'engaged(dt)')],
     'Intraosseous gun and marrow cave (secret shortcut)': [('sim.js', "id: 'io'"), ('sim.js', 'const MARROW'), ('sim.js', 'marrowTick()'), ('art.js', 'if (i === 5)'), ('view.js', 'function plugView()'), ('view.js', 'gun5:')],
     'tip screen': [('index.html', 'buymeacoffee.com/sleepblacksheep')],
-    'death rewinds to the last save point, no saving in boss fights': [('sim.js', 'rewind() {'), ('sim.js', 'if (this.ckpt && !this.one) return this.rewind();'), ('sim.js', 'snap() { if (this.mini || this.boss) return false;'), ('view.js', "case 'noSave':"), ('view.js', 'putSave(sim.keep())')],
+    'death rewinds to the last save point, no saving in boss fights': [('sim.js', 'rewind() {'), ('sim.js', 'if (this.ckpt && !this.one) return this.rewind();'), ('sim.js', 'snap() { if (this.fighting()) return false;'), ('view.js', "case 'noSave':"), ('view.js', 'putSave(sim.keep())')],
     'boss themes, silent TB scene': [('view.js', 'function bossMusic(th)'), ('view.js', "mute = !!(sim && sim.boss && sim.boss.st === 'show')")],
     'smooth mini boss cameras': [('minicut.js', 'c.cmV[i] += (W * W * (pos[i] - c.cmP[i])'), ('minicut.js', 'dt = Math.min(dt, 1 / 30); c.dt = dt;'), ('minicut.js', 'the guardian shrinks into the key as it appears'), ('minicut.js', 'one eased arc up and over to the floor'), ('view.js', 'get R() { return R; }'), ('tools/minicut_hooks.py', 'get R() { return R; }')],
     'antigen pay boost (PAY 1.75)': [('sim.js', 'PAY = 1.75'), ('sim.js', 'n * PAY *')],
     'stats typed in live, black after credits': [('view.js', 'function typeIn('), ('view.js', "classList.add('post')"), ('index.html', 'body.post::before')],
     'helmet off: monitor fades, fond tune': [('view.js', 'function fond('), ('view.js', 'at(Q.pop + .45, fond)')],
+    'marrow guardian follows the boss rules, with its own theme': [('sim.js', 'marrowRise() { this.marrow = 1;'), ('sim.js', 'this.marrow === 1 || this.marrow === .5'), ('view.js', "sim.marrow === 1 ? 'marrowB'")],
 }
 miss = []
 for feat, checks in NEED.items():
