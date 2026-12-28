@@ -212,7 +212,13 @@ input[type=range]{width:min(46vw,190px);height:44px;accent-color:var(--mint);fon
 #chart .foot .btn{width:min(100%,340px)}
 @media (min-aspect-ratio:1/1) and (min-width:700px){
  #chart .card{width:min(100%,calc(980px*var(--u)))}
- #chart .mid{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(18px,2.4vw,28px);align-items:start}
+ #chart .mid{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(18px,2.4vw,28px);align-items:stretch}
+ /* the vials fill the whole right half, as tall as the monitor beside them */
+ #chart .mid>.half:not(.case){display:grid;grid-template-rows:auto minmax(0,1fr)}
+ #chart .mid>.half:not(.case) #chV{grid-template-rows:repeat(3,minmax(0,1fr));gap:clamp(8px,1.6vh,14px)}
+ #chart .mid>.half:not(.case) .vcol{align-items:stretch}
+ #chart .mid>.half:not(.case) .vtop{align-self:center}
+ #chart .mid>.half:not(.case) .picks{align-content:stretch;grid-auto-rows:minmax(0,1fr)}
 }
 @media (min-aspect-ratio:1/1) and (max-height:620px){#chart .head{padding:9px 18px 6px}#chart .foot{padding:8px 16px 11px}#chart .foot .btn{min-height:44px}.pick{min-height:38px}.vtop{padding:6px 6px 6px}#chart .box p{font-size:14px;line-height:1.32}}
 @media (min-aspect-ratio:1/1) and (max-height:400px){#chart h3.s,#chart .vhd span,#chart .ttl small{display:none}.pick{min-height:32px;font-size:12px}.picks{gap:4px;padding:5px}#chart .mid{gap:12px}#chart .foot .btn{min-height:38px}}
