@@ -1181,7 +1181,7 @@ function typeIn(n, t0, step) { const txt = n.dataset.full; n.textContent = ''; c
   return t0 + txt.length * step; }
 const el2 = () => $('finC');
 /* a light key click per letter: a tiny high tick, very short and quiet, never quite the same twice, and never closer together than 50 ms so fast typing stays a patter, not a rattle (Gene: light clicks) */
-let keyT = 0; function key() { if (!ac || !opt.sound || ac.currentTime - keyT < .05) return; keyT = ac.currentTime; const r = Math.random(); tone(3200 + r * 900, .012, .014, 'sine', 2600); hiss(.008, .01, 5200 + r * 1500, 3, 4200); }
+let keyT = 0; function key() { if (!ac || !opt.sound || ac.currentTime - keyT < .05) return; keyT = ac.currentTime; const r = Math.random(); tone(2000 + r * 500, .014, .006, 'sine', 1700); hiss(.006, .0035, 3200 + r * 600, 2, 2800); }
 function crCup() { let c = $('crCup'); if (c) return c; c = document.createElement('div'); c.id = 'crCup';
   c.innerHTML = '<div class="cupMe"><canvas aria-hidden="true"></canvas></div><h3>Spare a coffee?</h3><p>No microbe was paid for its work. Neither was I. A coffee would fix one of those.</p><div class="cupRow"><button class="cupTip"><span aria-hidden="true">&#9749;</span> Tip a coffee</button><button class="cupNo">No thanks</button></div>';
   $('finC').append(c);
