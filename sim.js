@@ -75,7 +75,8 @@ const SHOP = [
   { id: 'ifn', sec: 'Cytokine boosts', boost: 60, lv: 2, name: 'Interferon gamma', note: 'Activates macrophages. Restores 60', cost: 90 },
   { id: 'gcsf', sec: 'Cytokine boosts', boost: 999, lv: 3, name: 'G-CSF', note: 'Raises neutrophils. Restores everything', cost: 160 },
   { id: 'suit', sec: 'Suit and supplies', name: 'Thick suit', note: '+30 max immunity', cost: 150, max: 1 },
-  { id: 'dash', sec: 'Suit and supplies', name: 'Quick boots', note: 'Dash recharges faster', cost: 150, max: 1 },
+  { id: 'dash', sec: 'Suit and supplies', name: 'Quick boots', note: 'Dash recharges in 1\u00a0s instead of 2.2\u00a0s', cost: 150, max: 1 },
+  { id: 'calm', sec: 'Suit and supplies', name: 'Adrenaline', note: 'Slow time recharges 40% faster', cost: 150, max: 1 },
   { id: 'pouch', sec: 'Suit and supplies', name: 'Bulk order', note: 'Doses cost 25% less', cost: 120, max: 1 },
 ];
 
@@ -503,7 +504,7 @@ class Sim {
     /* holding it lasts about four seconds. Letting go or running dry starts a cooldown of 3 to 8 seconds, longer the more was used, and then it is full again */
     const ask = !!inp.focus && !this.over; if (!ask) this.fHeld = false; const focusing = ask && !this.fHeld && !(p.fcd > 0) && p.focus > 0;
     if (focusing) { const u = 26 * rdt; p.focus = Math.max(0, p.focus - u); this.fUsed = (this.fUsed || 0) + u; }
-    else { if (this.fOn) { p.fcd = p.fcm = 3 + 5 * Math.min(1, this.fUsed / 100); this.fUsed = 0; this.fHeld = ask; } else if (p.fcd > 0) { if (ask && !this.fHeld) { this.fHeld = true; this.emit('cool', { t: Math.ceil(p.fcd) }); } p.fcd -= rdt; if (p.fcd <= 0) { p.fcd = 0; p.focus = 100; this.emit('focusReady', {}); } } else p.focus = 100; }
+    else { if (this.fOn) { p.fcd = p.fcm = (3 + 5 * Math.min(1, this.fUsed / 100)) * (this.up.calm ? .6 : 1); this.fUsed = 0; this.fHeld = ask; } else if (p.fcd > 0) { if (ask && !this.fHeld) { this.fHeld = true; this.emit('cool', { t: Math.ceil(p.fcd) }); } p.fcd -= rdt; if (p.fcd <= 0) { p.fcd = 0; p.focus = 100; this.emit('focusReady', {}); } } else p.focus = 100; }
     this.fOn = focusing;
     if (this.slow > 0) this.slow -= rdt; const slow = this.slow > 0 || focusing; this.focusing = slow;
     const k = 1 - Math.exp(-rdt * 14); this.ws += ((slow ? .22 : 1) - this.ws) * k; this.ps += ((slow ? .6 : 1) - this.ps) * k;
@@ -579,9 +580,9 @@ class Sim {
     const s = Math.sin(p.yaw), c = Math.cos(p.yaw); let mx = inp.mx || 0, mz = inp.mz || 0; const ml = hyp(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const wx = c * mx - s * mz, wz = -s * mx - c * mz;
     if (inp.dash && p.dashCd <= 0 && !this.over) {
-      const th = this.threat(.42); p.dash = .2; p.dashCd = this.up.dash ? .65 : 1; const l = hyp(wx, wz); p.dx = l > .1 ? wx / l : -s; p.dz = l > .1 ? wz / l : -c;
+      const th = this.threat(.42); p.dash = .2; p.dashCd = p.dashCm = this.up.dash ? 1 : 2.2; const l = hyp(wx, wz); p.dx = l > .1 ? wx / l : -s; p.dz = l > .1 ? wz / l : -c;
       if (th) { this.slow = 1.7; p.focus = Math.min(100, p.focus + 25); this.stats.dodge++; this.addStyle(18); this.emit('perfect', {}); } else this.emit('dash', {});
-    }
+    } else if (inp.dash && !this.over) this.emit('nodash', { t: p.dashCd });
     let sp = 10.4, inPud = false; const gh = height(p.x, p.z);
     const z0 = this.zone == null ? 0 : this.zone;
     if (p.ground && p.y - gh < .5) for (const q of this.pud) if (hyp(q.x - p.x, q.z - p.z) < q.r) inPud = true;

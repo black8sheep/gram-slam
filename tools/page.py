@@ -248,6 +248,32 @@ input[type=range]{width:min(46vw,190px);height:44px;accent-color:var(--mint);fon
 .pick{background:#0d1526}.pick[aria-pressed=true]{background:color-mix(in srgb,var(--c) 20%,#0d1526);color:#fff;box-shadow:inset 0 0 0 3px var(--c),0 0 12px color-mix(in srgb,var(--c) 45%,#0000)}
 #quiz #qzB i{background:var(--sacc);box-shadow:0 0 8px var(--sacc)}#quiz #qzB.low i{background:var(--red)}.qzI{background:var(--sbg);box-shadow:0 0 0 3px #2b3c5c,0 0 14px color-mix(in srgb,var(--sacc) 35%,#0000)}
 @media (max-width:520px){#chart .vcol{grid-template-columns:minmax(0,1fr);gap:5px}#chart .vtop{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 2px 2px}}
+/* the shop as a supply monitor: shelves as tabs, items as rows with an amber screen for each picture */
+#shop .card{width:min(100%,calc(780px*var(--u)));height:auto;max-height:100%;padding:0;gap:0;overflow:hidden;--sbg:#140b02;--sink:#ffd39a;--sdim:#d08a3c;--sacc:#ffa53d}
+#shop .head{align-items:center;padding:clamp(12px,2vh,18px) clamp(14px,4vw,22px) clamp(8px,1.2vh,12px)}
+#shop .ttl{display:grid;gap:3px}#shop .ttl small{color:var(--soft);font:500 clamp(12px,calc(13px*var(--u)),15px)/1.2 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#shop .bank{display:inline-flex;align-items:center;gap:6px;margin:0;background:var(--deep);border-radius:9px;padding:7px 11px 7px 8px;color:var(--sun);font:700 clamp(15px,calc(16px*var(--u)),19px)/1 "Atkinson Hyperlegible",system-ui,sans-serif;white-space:nowrap}#shop .bank svg{width:1.15em;height:1.15em}#shop .bank i{font-style:normal;color:var(--soft);font-size:.8em}
+#shTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 clamp(14px,4vw,22px) clamp(10px,1.5vh,14px)}#shTabs[hidden]{display:none}
+#shTabs button{min-height:40px;padding:0 4px;white-space:nowrap;overflow:hidden;border-radius:8px;background:#0d1526;box-shadow:inset 0 0 0 2px #2b3c5c;color:#a9b6cb;font:500 clamp(12.5px,3.4vw,calc(15px*var(--u)))/1 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.02em}
+#shTabs button:hover{color:#fff}#shTabs button[aria-pressed=true]{background:var(--sbg) repeating-linear-gradient(#0000 0 3px,#00000055 3px 4px);color:var(--sink);box-shadow:inset 0 0 0 2px var(--sacc),0 0 10px color-mix(in srgb,var(--sacc) 30%,#0000)}
+#shop #items{gap:10px!important;padding:clamp(12px,1.8vh,16px) clamp(14px,4vw,22px) clamp(14px,2vh,18px);border-top:2px solid #2b3c5c}
+#shop #items section{gap:10px}#shop .secn{margin:0!important;color:var(--sdim);font:500 clamp(13px,calc(13.5px*var(--u)),15px)/1.35 "Pixelify Sans",system-ui,sans-serif;letter-spacing:.03em}
+#shop .items{grid-template-columns:minmax(0,1fr);gap:8px}
+@media (min-width:700px){#shop .items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#shop .item{grid-template-columns:clamp(64px,16vw,84px) minmax(0,1fr) auto;grid-template-rows:auto auto;grid-template-areas:"pic name tag" "pic note tag";align-items:center;column-gap:12px;row-gap:3px;padding:8px 12px 8px 8px;background:#0d1526;box-shadow:inset 0 0 0 2px #2b3c5c;border-radius:10px;min-height:76px;transition:box-shadow .12s}
+#shop .item>*{margin:0}#shop .item:hover{box-shadow:inset 0 0 0 2px var(--sacc)}#shop .item:active{background:#141e33}
+#shop .item .pic{grid-area:pic;width:100%;height:60px;margin:0;border-radius:7px;background:var(--sbg) repeating-linear-gradient(#0000 0 3px,#00000055 3px 4px);box-shadow:inset 0 0 16px color-mix(in srgb,var(--sacc) 18%,#0000)}
+#shop .item .pic svg{height:74%}#shop .item .pic img{height:84%}
+#shop .item span{grid-area:name;align-self:end;color:#eef2f8}#shop .item small{grid-area:note;align-self:start;line-height:1.3}
+#shop .item em{grid-area:tag;justify-self:end;white-space:nowrap;margin:0;padding:6px 9px;border-radius:7px;background:#141e33}
+#shop .item.have em{color:var(--sink);background:var(--sbg)}#shop .item.short em{color:#ff9db0}
+#shop .item u{left:3px;top:3px;font-size:9.5px;padding:.25em .4em}
+@media (max-width:460px){#shop .item:last-child:nth-child(odd){grid-column:auto}}
+#shop .foot{background:#121b2e;border-top:2px solid var(--edge);padding:clamp(10px,1.7vh,16px) clamp(14px,4vw,22px) clamp(13px,2vh,19px);display:flex;justify-content:center;gap:10px}#shop .foot .btn.big{width:min(100%,340px)}#shop .foot #itBack{flex:none;padding:0 18px}#shop .foot #itBuy{flex:0 1 340px}#shop .foot #itBuy[disabled]{background:#34496b;color:var(--paper);--c:#34496b;--shadow:#1f2b44}#shop .foot #itBuy svg{width:1.05em;height:1.05em}
+#shop .page{max-width:620px}
+#shop .pic.big{background:var(--sbg) repeating-linear-gradient(#0000 0 3px,#00000055 3px 4px);box-shadow:0 0 0 3px #2b3c5c,inset 0 0 30px color-mix(in srgb,var(--sacc) 18%,#0000)}
+#shop .how{background:#0d1526;box-shadow:inset 3px 0 0 var(--sacc)}#shop .how h4{color:var(--sdim);font-family:"Pixelify Sans",system-ui,sans-serif;font-weight:500;letter-spacing:.04em}#shop .stat b{background:var(--sacc);box-shadow:0 0 8px color-mix(in srgb,var(--sacc) 50%,#0000)}
+@media (min-aspect-ratio:1/1) and (max-height:620px){#shop .head{padding:9px 18px 6px}#shTabs{padding-bottom:8px}#shTabs button{min-height:34px}#shop .item{min-height:64px}#shop .item .pic{height:48px}#shop .foot{padding:8px 16px 11px}#shop .foot .btn{min-height:44px}}
 /* lymph node question */
 #qzB{height:6px;border-radius:9px;background:#2a3a59;overflow:hidden}#qzB i{display:block;height:100%;background:var(--mint);transform-origin:left}#qzB.low i{background:var(--red)}
 #qzQ{font-size:calc(16px*var(--u));line-height:1.45}
@@ -326,7 +352,7 @@ html+='''<div id="fall" hidden aria-live="assertive"><div class="band"><b>SEPTIC
 <section class="screen modal" id="end" hidden><div class="ep"><figure><img id="endPic" alt=""></figure><div><h2 id="endT"></h2><p id="endP"></p><p id="endWhy"></p><p id="endBest"></p><div class="shr"><button id="shSend">Share</button></div><button id="again">New patient</button><div class="dLinks"><button id="endGuide">Cheat sheet</button><button id="endRev">Review</button><button id="endMenu">Home</button></div><a class="cof" href="https://buymeacoffee.com/sleepblacksheep" target="_blank" rel="noopener"><span aria-hidden="true">&#9749;</span> Buy me a coffee</a></div></div></section>
 '''
 html+=modal('review','<div id="rvL"></div>',head='Question review')
-html+=modal('shop','<div id="items" class="mid"></div>',head='Shop <span id="shopAtp"></span>',close='Done')
+html+=modal('shop','<div class="head"><div class="ttl"><small>Spend your antigen</small><h2>Shop</h2></div><span class="bank" id="shopAtp" title="Antigen (Ag) you have to spend"></span></div><div id="shTabs" role="tablist"></div><div id="items" class="mid"></div><div class="foot"><button class="btn" id="itBack" hidden>Back</button><button class="btn big" id="itBuy" hidden></button><button class="btn big" id="shDone" data-close>Done</button></div>')
 html+=modal('guide','<p class="dim" id="chkN"></p><div id="bugs"></div><p class="dim" style="font-size:.88em">A study game, not treatment advice. Real choices depend on susceptibilities and the patient.</p>',head='Cheat sheet')
 html+=modal('opts','<div class="lvl"><span>Difficulty</span><div class="seg" id="oLv"><button style="--g:#7fd6b4">Mild</button><button style="--g:#f0c674">Moderate</button><button style="--g:#f28fbd">Severe</button></div><small id="oLvN"></small></div>'+opt('Aim assist','oAssist')+opt('Auto-fire','oAuto','Shoots when you are on target')+opt('Slower microbes','oSlow')+opt('Walking motion','oBob','Turn off if camera movement bothers you')+opt('Tutorial','oTut','Shown when you start a new game')+opt('Light graphics','oLight','Softer picture. Runs cooler on a laptop')+opt('Sound','oSound')+opt('On-screen buttons','oBtns','Adds fire, dash, jump and slow buttons')+opt('Mouse only','oMouse','Hold right button to run, double-click it to dash, wheel swaps vials')+'<label class="opt"><span>Button size</span><input type="range" id="oSize" min="0.8" max="1.35" step="0.05"></label><label class="opt"><span>Look speed</span><input type="range" id="oSens" min="0.4" max="2" step="0.1"></label><button class="btn" id="fsP" hidden>Full screen</button>',head='Options',close='Done')
 # little pixel pictures, drawn as rows of # so they match the lettering
