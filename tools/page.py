@@ -264,7 +264,7 @@ input[type=range]{width:min(46vw,190px);height:44px;accent-color:var(--mint);fon
 #shop .item>*{margin:0}#shop .item:hover{box-shadow:inset 0 0 0 2px var(--sacc)}#shop .item:active{background:#141e33}
 #shop .item .pic{grid-area:pic;width:100%;height:60px;margin:0;border-radius:7px;background:var(--sbg) repeating-linear-gradient(#0000 0 3px,#00000055 3px 4px);box-shadow:inset 0 0 16px color-mix(in srgb,var(--sacc) 18%,#0000)}
 #shop .item .pic svg{height:74%}#shop .item .pic img{height:84%}
-#shop .item span{grid-area:name;align-self:end;color:#eef2f8}#shop .item small{grid-area:note;align-self:start;line-height:1.3}
+#shop .item span{grid-area:name;align-self:end;color:#eef2f8}#shop .item small{grid-area:note;align-self:start;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#shop .item span{min-width:0}
 #shop .item em{grid-area:tag;justify-self:end;white-space:nowrap;margin:0;padding:6px 9px;border-radius:7px;background:#141e33}
 #shop .item.have em{color:var(--sink);background:var(--sbg)}#shop .item.short em{color:#ff9db0}
 #shop .item u{left:3px;top:3px;font-size:9.5px;padding:.25em .4em}

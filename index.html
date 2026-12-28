@@ -3,32 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Gram Slam</title>
+<meta name="claude:search" content="A cartoon 3D first-person action game set inside a mouth, throat and lung at microscopic scale. The player wears a yellow decontamination suit, dodges microbes, loads three vials with the right antibiotic for each pathogen, and answers infectious disease questions at lymph nodes to heal. Plays with touch on phones and tablets or with a mouse. A medical education shooter about antibiotic stewardship.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="description" content="A first-person game about antibiotics. Work your way down the airway and match the right drug to each microbe.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Gram Slam">
-<meta property="og:description" content="A first-person game about antibiotics. Work your way down the airway and match the right drug to each microbe.">
-<meta property="og:url" content="https://gramslam.org/">
-<meta property="og:image" content="https://gramslam.org/icons/share-card.jpg?v=4">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<link rel="canonical" href="https://gramslam.org/">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0d1526">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gram Slam">
-<link rel="icon" href="icons/favicon.svg?v=4" type="image/svg+xml">
-<link rel="icon" href="icons/icon-192.png?v=4" sizes="192x192">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=4">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="fonts/pixelify-sans-600.woff2" as="font" type="font/woff2" crossorigin>
-<style>@font-face{font-family:"Pixelify Sans";font-weight:400;font-display:swap;src:url(fonts/pixelify-sans-400.woff2) format("woff2")}
-@font-face{font-family:"Pixelify Sans";font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-500.woff2) format("woff2")}
-@font-face{font-family:"Pixelify Sans";font-weight:600;font-display:swap;src:url(fonts/pixelify-sans-600.woff2) format("woff2")}
-@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-400.woff2) format("woff2")}
-@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-700.woff2) format("woff2")}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@300&family=Pixelify+Sans:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:dark;--ink:#0d1526;--paper:#e9eef6;--glass:#19253de6;--line:#34496b;--panel:#19253d;--edge:#34496b;--shadow:#0b1220;--deep:#0d1526;--mint:#86c5be;--sun:#f0c674;--pink:#f28fbd;--red:#e07a6e;--soft:#a3b1c8;--air:#2a1a28;--hz:#f0c674;--on:#0d1526;--u:1;
 --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
@@ -294,7 +271,7 @@ input[type=range]{width:min(46vw,190px);height:44px;accent-color:var(--mint);fon
 #shop .item>*{margin:0}#shop .item:hover{box-shadow:inset 0 0 0 2px var(--sacc)}#shop .item:active{background:#141e33}
 #shop .item .pic{grid-area:pic;width:100%;height:60px;margin:0;border-radius:7px;background:var(--sbg) repeating-linear-gradient(#0000 0 3px,#00000055 3px 4px);box-shadow:inset 0 0 16px color-mix(in srgb,var(--sacc) 18%,#0000)}
 #shop .item .pic svg{height:74%}#shop .item .pic img{height:84%}
-#shop .item span{grid-area:name;align-self:end;color:#eef2f8}#shop .item small{grid-area:note;align-self:start;line-height:1.3}
+#shop .item span{grid-area:name;align-self:end;color:#eef2f8}#shop .item small{grid-area:note;align-self:start;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#shop .item span{min-width:0}
 #shop .item em{grid-area:tag;justify-self:end;white-space:nowrap;margin:0;padding:6px 9px;border-radius:7px;background:#141e33}
 #shop .item.have em{color:var(--sink);background:var(--sbg)}#shop .item.short em{color:#ff9db0}
 #shop .item u{left:3px;top:3px;font-size:9.5px;padding:.25em .4em}
@@ -373,7 +350,7 @@ body:not(.touch) [data-k]::after{content:attr(data-k);position:absolute;left:4px
 <section class="screen modal" id="terms" hidden><div class="card"><div class="head"><h2>Terms &amp; privacy</h2><button class="btn" data-close>Close</button></div><p class="dim">Last updated December 26, 2026</p><div class="tnote"><h3 class="s">Not medical advice</h3><p>Gram Slam is a free game for study and fun. Nothing in it is medical advice, a diagnosis or a treatment recommendation. It does not replace clinical judgment, supervision, official board materials, or care from a qualified professional. Never use it to make a decision about a patient, or about your own health. In an emergency, call your local emergency number.</p></div><h3 class="s">No guarantees</h3><p>Drug choices, questions, answers and explanations are written with care, but they can contain errors, simplify, or fall out of date. In the game one drug is right for each microbe; real choices depend on susceptibilities, local guidelines and the patient. The game is provided as is, without warranties of any kind, and may change, pause or go offline at any time.</p><h3 class="s">Not affiliated</h3><p>Gram Slam is an independent project. It is not affiliated with or endorsed by the NBME, USMLE, FSMB, IDSA, CDC, any medical school, any test-prep company or any source its explanations cite. Names belong to their owners and appear only to identify them.</p><h3 class="s">Fair play</h3><p>Play for personal, non-commercial use. Don't disrupt the site, or copy the questions or cases to republish or sell them.</p><h3 class="s">Ownership</h3><p>The game, its art and its questions are &copy; 2026 blacksheep. Fonts are used under the SIL Open Font License, and Three.js under the MIT License.</p><h3 class="s">Liability</h3><p>To the fullest extent the law allows, the creator is not liable for any loss or harm that comes from using the game or relying on its content.</p><h3 class="s">Links and tips</h3><p>Links to other sites, such as Buy Me a Coffee, are there for convenience, and those sites' own terms apply. Tips are voluntary and unlock nothing.</p><h3 class="s">Privacy</h3><p>No ads, no tracking cookies and no third-party analytics. An account is optional.</p><p><b>On your device</b> (browser storage): your settings, your saved game, the microbes you have met, the questions you answered and your best results. None of it is sent to us unless you sign in.</p><p><b>Daily count:</b> when a run ends in a death or a finish, the site adds one to that day's total, with the stage, the mode, the short tag of the link you first arrived from (if any) and a random number your browser made up. The number only keeps one player from counting twice. It is not linked to your name or account, and it is deleted after a few days. The totals stay.</p><p><b>If you sign in with Google</b> (optional): Google sends us your name, email address and Google account ID. We keep them with your saved game, cheat sheet, answered questions and best results, only so you can carry on from any browser where you sign in. One account covers Gram Slam, Black Sheep and Constellation, so sign-in and saved progress are handled by sleepblacksheep.org. We do not sell or share them. Google's sign-in script loads only when you open the Sign in panel while signed out, and Google's privacy policy covers it. You can delete the account anytime from the Account panel, which removes it and everything saved in it, for all three games.</p><p><b>Sharing:</b> a result card is made on your device. The link you share holds only the result itself, such as the floors lit and the percent cleared, and the site draws the preview picture from it. Nothing about it is stored.</p><p><b>Hosting:</b> the site runs on Cloudflare, which handles standard request data such as IP addresses to deliver and protect it.</p><p>Clearing this site's data in your browser removes everything stored on your device, but not an account. The game is meant for adults in medical training and is not directed at children under 13.</p><h3 class="s">Changes and law</h3><p>These terms may change, and the date above will change with them. Playing after an update means you accept the new version. These terms are governed by the laws of the State of New Jersey, USA.</p><h3 class="s">Contact</h3><p>Questions or requests: open an issue at <a href="https://github.com/black8sheep/black-sheep/issues" target="_blank" rel="noopener">github.com/black8sheep/black-sheep</a>.</p></div></section>
 <section class="screen modal" id="bigmap" hidden><div class="card"><div class="head"><h2>Airway map</h2><button class="btn" data-close>Close</button></div><div class="atl"><div class="atL"><div id="atlas"></div><p class="key"><span><i class="k1"></i>Microbes left</span><span><i class="k2"></i>Lymph node</span><span><i class="k3"></i>You</span></p></div><ol id="stops"></ol></div></div></section>
 
-<script src="three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="med.js"></script>
 <script src="sim.js"></script>
 <script src="art.js"></script>
@@ -381,6 +358,5 @@ body:not(.touch) [data-k]::after{content:attr(data-k);position:absolute;left:4px
 <script src="card.js"></script><script src="ward.js"></script>
 <script src="account.js"></script>
 <script src="view.js"></script>
-<script src="minicut.js"></script>
 </body>
 </html>

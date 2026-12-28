@@ -477,6 +477,7 @@ const IC = (() => { const s = b => `<svg viewBox="0 0 64 48" aria-hidden="true">
     pouch: s('<path d="M10 22h44v20H10z" fill="#c99a62" ' + k + '/>' + [[17, '#ffd23f'], [28, '#35d67c'], [39, '#3f8cff']].map(([x, c]) => `<path d="M${x} 10h8v14h-8z" fill="${c}" ${k}/><path d="M${x} 6h8v5h-8z" fill="#e9eef6" ${k}/>`).join('') + '<path d="M10 24h44v18H10z" fill="#dcb27c" ' + k + '/><path d="M26 30h12" stroke="#0d1526" stroke-width="2.5"/>')
   }; })();
 /* one shelf at a time, picked from the tabs under the title */
+const ROW = { gun1: 'Medium range', gun2: 'Wide puff', gun3: 'One big target', gun4: 'Hits a group', fan: 'Three-way shot', jet: 'Shots pierce', load: 'Faster reload', iga: 'Absorbs 30', igg: 'Absorbs 60', ivig: 'Absorbs 100', il2: 'Restores 30', ifn: 'Restores 60', gcsf: 'Full restore', suit: '+30 immunity', dash: 'Dash every 1\u00a0s', calm: 'Faster slow time', pouch: 'Cheaper doses' }; /* one short line under each shop row */
 const SHELF = { 'Bedside kit': 'Guns', 'Gun upgrades': 'Mods', 'Antibody shields': 'Shields', 'Cytokine boosts': 'Boosts', 'Suit and supplies': 'Suit' }; let shTab = 0;
 const bank = () => COIN + '<b>' + sim.atp + '</b><i>Ag</i>';
 const shFoot = on => { $('itBack').hidden = $('itBuy').hidden = !on; $('shDone').hidden = !!on; };
@@ -485,7 +486,7 @@ function shopUI() {
   $('shTabs').innerHTML = secs.map((s, i) => `<button data-t="${i}" aria-pressed="${i === shTab}">${SHELF[s] || s}</button>`).join('');
   $('items').innerHTML = [secs[shTab]].map(sec => `<section>${SECN[sec] ? `<p class="secn">${SECN[sec]}</p>` : ''}<div class="items">` + SHOP.filter(s => s.sec === sec).map(s => {
     const no = sim.canBuy(s), tag = !no || no === 'short' ? COIN + s.cost : no === 'Fit' ? 'Owned' : no;
-    return `<button class="item${no === 'short' ? ' short' : no ? ' have' : ''}" data-id="${s.id}"><i class="pic">${s.gun ? gunShot(s.gun) : IC[s.id] || ''}${s.lv ? `<u>Tier ${s.lv}</u>` : ''}</i><span>${s.name}</span><small>${s.note}</small><em>${tag}</em></button>`; }).join('') + '</div></section>').join('');
+    return `<button class="item${no === 'short' ? ' short' : no ? ' have' : ''}" data-id="${s.id}"><i class="pic">${s.gun ? gunShot(s.gun) : IC[s.id] || ''}${s.lv ? `<u>Tier ${s.lv}</u>` : ''}</i><span>${s.name}</span><small>${ROW[s.id] || s.note}</small><em>${tag}</em></button>`; }).join('') + '</div></section>').join('');
 }
 /* tapping an item opens its page: what it does, how to use it, when it helps, and the medicine behind it. Buying happens there */
 const AUTO = 'Works by itself from the moment you buy it.', HOLDGUN = 'It goes straight into your hands. Point at a microbe to fire, and tap the shots button to switch guns.', TIP = 'Fits every gun, one tip at a time. Open this page again to take it off.', WEAR = 'It goes on as soon as you buy it. The blue bar under Immunity shows what is left, and it takes hits first. Cytokine boosts and lymph nodes refill it.', SHOT1 = 'It works the moment you buy it, so save it for when you are hurt. You can take one of each boost per stage.';
@@ -506,11 +507,11 @@ const MORE = {
   suit: ['Raises your maximum Immunity by 30.', AUTO, 'The longer the run, the more it pays back.'],
   dash: ['Your dash is ready again in 1 s instead of 2.2 s.', 'Tap the left side to jump, then tap again in the air to dash.', 'Mucus pools, sweeping cilia, and dodging charges.'],
   pouch: ['Vial refills cost 25% less Ag. IV bags keep their price.', AUTO, 'Anyone who leans on the Step-up or Reserve vial.'],
-  calm: ['Slow time is ready again 40% sooner: 2 to 5 s instead of 3 to 8 s.', AUTO, 'Bosses, swarms, and anyone who slows time often.', 'Adrenaline (epinephrine) is the first drug for anaphylaxis.']
+  calm: ['Slow time recharges 40% faster.', AUTO, 'Bosses and swarms.', 'Epinephrine treats anaphylaxis.']
 };
 let shopAt = null; function itemUI(id) {
   shopAt = id; $('shTabs').hidden = true; const s = SHOP.find(q => q.id === id), m = MORE[id], no = sim.canBuy(s), use = no === 'Fit' || no === 'Fitted' || (no === 'Owned' && s.gun), off = no && !use, need = s.cost - sim.atp, g = s.gun ? GUNS[s.gun] : null, bar = (n, v) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(clamp(v, .06, 1) * 100)}%"></b></i></div>`, row = (h, t) => t ? `<div class="how"><h4>${h}</h4><p>${t}</p></div>` : '';
-  $('items').innerHTML = `<div class="page"><i class="pic big">${s.gun ? gunShot(s.gun) : IC[id]}${s.lv ? `<u>Tier ${s.lv}</u>` : ''}</i><h3 class="s">${s.name}</h3>${g ? `<div class="stats2">${bar('Damage', g.dmg * (g.pel || 1) / 85)}${bar('Fire rate', .12 / g.rate)}${bar('Range', g.range / 60)}</div>` : ''}${row('What it does', m[0])}${row('How to use it', m[1])}${row('Best for', m[2])}${row('The medicine', m[3])}</div>`; $('items').scrollTop = 0;
+  $('items').innerHTML = `<div class="page"><i class="pic big">${s.gun ? gunShot(s.gun) : IC[id]}${s.lv ? `<u>Tier ${s.lv}</u>` : ''}</i><h3 class="s">${s.name}</h3>${g ? `<div class="stats2">${bar('Damage', g.dmg * (g.pel || 1) / 85)}${bar('Fire rate', .12 / g.rate)}${bar('Range', g.range / 60)}</div>` : ''}${row('What it does', m[0])}${row('The medicine', m[3])}</div>`; $('items').scrollTop = 0;
   /* the buy button takes the Done button's place on the strip, with Back beside it */ shFoot(1); const B = $('itBuy'); B.disabled = !!off; B.innerHTML = !no ? 'Buy for ' + COIN + s.cost : no === 'short' ? 'Need ' + COIN + need + ' more' : no === 'Fitted' ? 'Take off' : use ? 'Use this' : no;
   $('itBack').onclick = () => { shopAt = null; shopUI(); $('items').scrollTop = shopY; tone(420, .06, .08, 'triangle', 340); };
   $('itBuy').onclick = () => { if (!sim.buy(id)) return; tone(660, .09, .2, 'triangle', 990); tone(990, .14, .16, 'triangle', 1320, .07); $('shopAtp').innerHTML = bank(); itemUI(id); };
