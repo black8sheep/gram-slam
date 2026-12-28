@@ -1180,8 +1180,8 @@ function typeIn(n, t0, step) { const txt = n.dataset.full; n.textContent = ''; c
   for (let k = 1; k <= txt.length; k++) crT.push(setTimeout(() => { if (el2().className.includes('all')) return; const c = n.querySelector('.tcur'); n.textContent = txt.slice(0, k); if (c) n.append(c); if (txt[k - 1] !== ' ') key(); }, (t0 + k * step) * 1000));
   return t0 + txt.length * step; }
 const el2 = () => $('finC');
-/* one soft key click per letter: a tiny tap of noise with a little body under it, never quite the same twice */
-function key() { if (!ac || !opt.sound) return; const r = Math.random(); hiss(.022, .05 + r * .02, 2600 + r * 1400, 2.2, 1800); tone(170 + r * 60, .03, .035, 'square', 90); }
+/* a light key click per letter: a tiny high tick, very short and quiet, never quite the same twice, and never closer together than 50 ms so fast typing stays a patter, not a rattle (Gene: light clicks) */
+let keyT = 0; function key() { if (!ac || !opt.sound || ac.currentTime - keyT < .05) return; keyT = ac.currentTime; const r = Math.random(); tone(3200 + r * 900, .012, .014, 'sine', 2600); hiss(.008, .01, 5200 + r * 1500, 3, 4200); }
 function crCup() { let c = $('crCup'); if (c) return c; c = document.createElement('div'); c.id = 'crCup';
   c.innerHTML = '<div class="cupMe"><canvas aria-hidden="true"></canvas></div><h3>Spare a coffee?</h3><p>No microbe was paid for its work. Neither was I. A coffee would fix one of those.</p><div class="cupRow"><button class="cupTip"><span aria-hidden="true">&#9749;</span> Tip a coffee</button><button class="cupNo">No thanks</button></div>';
   $('finC').append(c);
