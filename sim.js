@@ -107,7 +107,7 @@ const SEGS = [
   { a: N.ton, b: N.pha, ra: 20, rb: 16, reg: 14, up: 1 }, { a: N.ph2, b: N.lar, ra: 15.5, rb: 9, reg: 15, up: 1 }, { a: N.lar, b: N.top, ra: 9, rb: 12.5, reg: 0, up: 1 }, { a: N.pha, b: N.ph2, ra: 16, rb: 15.5, reg: 14, up: 1 }
 ];
 /* jumping sections, one or more in every airway past the mouth. Written as [airway, from, to] in units along it.
-   pools: flooded across the whole width, crossed on loose cells, some of which drift. ridges: swollen folds to jump over. spins: long cilia sweeping the floor at knee height */
+   pools: flooded across the whole width, crossed on loose cells, some of which drift. ridges: swollen folds to jump over. spins: long cilia sweeping round at chest height */
 const OB = { pools: [], ridges: [], spins: [], rafts: [] };
 { const at = (i, d, o = 0) => { const s = SEGS[i], L = hyp(s.b.x - s.a.x, s.b.z - s.a.z), ux = (s.b.x - s.a.x) / L, uz = (s.b.z - s.a.z) / L; return { x: s.a.x + ux * d + uz * o, z: s.a.z + uz * d - ux * o, ux, uz, w: mix(s.ra, s.rb, d / L), seg: i }; };
   for (const [i, a, b, amp, n] of [[13, 34, 46, 0, 2], [11, 80, 96, 0, 3], [0, 82, 112, .34, 5], [1, 84, 104, .34, 3], [2, 88, 108, .34, 3], [3, 88, 114, .3, 4], [4, 98, 124, .3, 4], [5, 90, 116, .3, 4], [6, 104, 130, .3, 4]]) {
@@ -620,7 +620,7 @@ class Sim {
     for (const q of OB.ridges) { const dx = p.x - q.x, dz = p.z - q.z, d = Math.abs(dx * q.ux + dz * q.uz); if (d < 1.25 && hyp(dx, dz) < q.w + 2) { const y = flo + q.h * Math.sqrt(1 - (d / 1.25) ** 2); if (p.y > y - .7 && y > sup) sup = y; } }
     /* in the pool: slow, and it wears down Immunity until he climbs out */
     { const wet = !rf && dipAt(p.x, p.z) > .9 && p.y < brim(p.x, p.z) - .25; if (wet && !this.swim) this.emit('dunk', {}); this.swim = wet; if (wet && !this.over) { this.burn = (this.burn || 0) + dt; if (this.burn > .9) { this.burn = 0; this.hurt(5, p.x + Math.sin(p.yaw), p.z + Math.cos(p.yaw), '@pool'); } } else this.burn = .55; }
-    for (const q of OB.spins) { const dx = p.x - q.x, dz = p.z - q.z, l = hyp(dx, dz); if (l > q.len + .4 || p.y - flo > .95) continue; const s = Math.sin(q.a), c = Math.cos(q.a), side = dx * c - dz * s; if (Math.abs(side) < .55 && this.hurt(8, p.x + (side > 0 ? -c : c), p.z + (side > 0 ? s : -s), '@cilium')) { p.vx += c * 6 * Math.sign(q.v); p.vz -= s * 6 * Math.sign(q.v); p.vy = 5; p.y += .1; } }
+    for (const q of OB.spins) { const dx = p.x - q.x, dz = p.z - q.z, l = hyp(dx, dz); if (l > q.len + .4 || p.y - flo > 1.5 || l > spinReach(q, Math.atan2(dx, dz)) + .4) continue; /* the arm sweeps at chest height, so only a full jump clears it */ const s = Math.sin(q.a), c = Math.cos(q.a), side = dx * c - dz * s; if (Math.abs(side) < .55 && this.hurt(8, p.x + (side > 0 ? -c : c), p.z + (side > 0 ? s : -s), '@cilium')) { p.vx += c * 6 * Math.sign(q.v); p.vz -= s * 6 * Math.sign(q.v); p.vy = 5; p.y += .1; } }
     const was = p.ground, hv = BODY.on ? heave(p.x, p.z) : 0, fv = dt > 0 && this.hv0 != null ? clamp((hv - this.hv0) / dt, -9, 9) : 0; this.hv0 = hv;
     if (p.y <= sup || (was && p.vy <= 0 && p.y - sup < .55)) { if (!was && p.vy < -7) this.emit('land', { v: -p.vy }); p.y = sup; p.vy = Math.max(0, fv); /* a rising floor carries him up, and if it stops faster than he falls, it throws him */ p.ground = true; p.air = 0; p.on = rf; } else { p.ground = false; p.on = null; }
     { const was = this.zone; this.zone = zone(p.x, p.z); if (was !== this.zone && VIRAL[REG[this.zone].kind] && REG[was || 0].kind !== REG[this.zone].kind) this.swarm = Math.max(this.swarm, 15); } let ns = null; for (const s of SHOPS) if (hyp(p.x - s.x, p.z - s.z) < 8) ns = s;
@@ -977,6 +977,8 @@ class Bot {
     const S = Math.sin(this.ang), C = Math.cos(this.ang); inp.mx = C * wx - S * wz; inp.mz = -S * wx - C * wz; inp.yaw = this.ang; inp.pitch = this.pitch; return inp;
   }
 }
-const api = { BODY, heave, roof, flat, drift, airway, warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, LOCKS, EXIT, MINI, CAVE, onSpine, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
+/* how far each sweeping cilium reaches in a given direction: it stops just short of the wall instead of passing into it (Gene) */
+const spinReach = (q, th) => { if (!q.R) { q.R = new Float32Array(256); const y0 = flat(q.x, q.z); for (let i = 0; i < 256; i++) { const a = i / 256 * TAU, sx = Math.sin(a), cz = Math.cos(a); let r = q.len; for (let d = 1; d <= q.len + .6; d += .1) if (flat(q.x + sx * d, q.z + cz * d) - y0 > .8 || sdf(q.x + sx * d, q.z + cz * d) > -2.4) { r = Math.min(q.len, d - .7); break; } q.R[i] = Math.max(2, r); } } const f = ((th / TAU) % 1 + 1) % 1 * 256, i = f | 0, t = f - i; return q.R[i] * (1 - t) + q.R[(i + 1) & 255] * t; };
+const api = { spinReach, BODY, heave, roof, flat, drift, airway, warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, LOCKS, EXIT, MINI, CAVE, onSpine, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(typeof self !== 'undefined' ? self : this);
