@@ -143,7 +143,7 @@ const freeT = z => smooth(-298, -307, z);
 /* the floor of the mouth as drawn: under the free half of the tongue it lies at the level of the groove, with the frenulum running up the middle. He walks on the tongue's top (height), never down here */
 function floorAt(x, z) { if (z >= -296) return height(x, z); const f = freeT(z); return height(x, z) - f * (tongueH(x, z) + 1.9 * smooth(-262, -284, z)) + f * .9 * Math.exp(-x * x / 1.4) * smooth(-318, -306, z); }
 /* how much of the tongue is here, 1 on it, 0 on the floor of the mouth around it */
-const tongueK = (x, z) => { const W = mix(13.5, 18, smooth(-322, -294, z)), zf = tipZ(x); return Math.exp(-(Math.abs(x / W) ** 6)) * smooth(zf - 1.2, zf + 2.6, z); }; /* steep sides, so it stands up from the floor of the mouth as its own body (Gene) */
+const tongueK = (x, z) => { const W = mix(13.5, 18, smooth(-322, -294, z)), zf = tipZ(x); return Math.exp(-(Math.abs(x / W) ** mix(3.4, 6, smooth(-291, -301, z)))) * smooth(zf - 1.2, zf + 2.6, z); }; /* further back, where it is joined on, its sides slope gently, so he can always walk back up from the floor beside it (Gene) */ /* steep sides, so it stands up from the floor of the mouth as its own body (Gene) */
 const UV = { z: -262, swing: .5 }, FOLD_Z = N.lar.z; /* the uvula and the vocal folds */
 function segT(px, pz, a, b) { const dx = b.x - a.x, dz = b.z - a.z; return clamp(((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz), 0, 1); }
 const segD = (px, pz, s, t) => hyp(px - mix(s.a.x, s.b.x, t), pz - mix(s.a.z, s.b.z, t));
