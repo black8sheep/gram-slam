@@ -133,7 +133,15 @@ const away = (i, x, z) => { if (i !== 12) return hyp(x - REG[i].at.x, z - REG[i]
 const SPINE = CAVE.slice().sort((a, b) => a.x - b.x); SPINE.forEach((q, i) => q.s = i ? SPINE[i - 1].s + hyp(q.x - SPINE[i - 1].x, q.z - SPINE[i - 1].z) : 0);
 function onSpine(x, z) { let b = null; for (let i = 1; i < SPINE.length; i++) { const A = SPINE[i - 1], B = SPINE[i], t = segT(x, z, A, B), X = mix(A.x, B.x, t), Z = mix(A.z, B.z, t), d = hyp(x - X, z - Z); if (!b || d < b.d) b = { d, x: X, z: Z, s: mix(A.s, B.s, t) }; } return b; }
 function atSpine(s) { let i = 1; while (i < SPINE.length - 1 && s > SPINE[i].s) i++; const A = SPINE[i - 1], B = SPINE[i], t = clamp((s - A.s) / (B.s - A.s), 0, 1); return { x: mix(A.x, B.x, t), z: mix(A.z, B.z, t) }; }
-const tipZ = x => -325 + x * x / 24; /* where the front of the tongue rounds off */
+const tipZ = x => -322 + x * x / 21; /* where the front of the tongue rounds off */
+/* the tongue's own height over the floor: shaped like a real tongue (Gene). It narrows and thins toward a rounded tip that curves back from the teeth, its sides fall steeply, and the floor of the mouth lies lower all round it */
+function tongueH(x, z) { const K0 = tongueK(x, z), K = mix(K0, smooth(.02, .3, K0), freeT(z)); /* the free front ends in a full-height edge, not a slope */ return smooth(-262, -284, z) * (3.4 * K * mix(.72, 1, smooth(-325, -302, z)) - .8 * Math.exp(-((x / 1.6) ** 2)) * K - 1.9 * (1 - K)); }
+/* the height of the tongue's top near here: found by stepping in from its edge until well on it */
+function tongueTop(x, z) { for (let n = 0; n < 14 && tongueK(x, z) < .7; n++) { const e = .15, gx = tongueK(x + e, z) - tongueK(x - e, z), gz = tongueK(x, z + e) - tongueK(x, z - e), g = hyp(gx, gz) || 1; x += gx / g * .3; z += gz / g * .3; } return height(x, z); }
+/* the front half of the tongue is free of the floor (Gene): 0 where it is joined on, 1 where there is open space under it */
+const freeT = z => smooth(-298, -307, z);
+/* the floor of the mouth as drawn: under the free half of the tongue it lies at the level of the groove, with the frenulum running up the middle. He walks on the tongue's top (height), never down here */
+function floorAt(x, z) { if (z >= -296) return height(x, z); const f = freeT(z); return height(x, z) - f * (tongueH(x, z) + 1.9 * smooth(-262, -284, z)) + f * .9 * Math.exp(-x * x / 1.4) * smooth(-318, -306, z); }
 /* how much of the tongue is here, 1 on it, 0 on the floor of the mouth around it */
 const tongueK = (x, z) => { const W = mix(13.5, 18, smooth(-322, -294, z)), zf = tipZ(x); return Math.exp(-(Math.abs(x / W) ** 6)) * smooth(zf - 1.2, zf + 2.6, z); }; /* steep sides, so it stands up from the floor of the mouth as its own body (Gene) */
 const UV = { z: -262, swing: .5 }, FOLD_Z = N.lar.z; /* the uvula and the vocal folds */
@@ -159,7 +167,7 @@ function tube(x, z) {
 const half = (D, R) => { D = clamp(D, 0, R); return Math.sqrt(D * (2 * R - D)); };
 function height(x, z) {
   const sd = sdf(x, z), k = Math.max(0, sd + 6);
-  let tongue = 0; if (z < -262) { const K = tongueK(x, z); tongue = smooth(-262, -284, z) * (3.4 * K * mix(.72, 1, smooth(-325, -302, z)) - .8 * Math.exp(-((x / 1.6) ** 2)) * K - 1.9 * (1 - K)); } /* shaped like a real tongue (Gene): it narrows and thins toward a rounded tip that curves back from the teeth, its sides roll down at the edges, and the floor of the mouth lies a little lower around it */
+  const tongue = z < -262 ? tongueH(x, z) : 0;
   let rise = k * k * .1; if (k > 0) { const T = tube(x, z); if (T) { const c = LOW * T.R, u = sd < 0 ? c - half(-sd, T.R) : c + sd * 1.5; rise = mix(rise, -smin(-u, 0, 1.6), T.a); } }
   return base(x, z) + tongue + .35 * Math.sin(x * .19) * Math.cos(z * .17) + .2 * Math.sin(x * .41 + z * .33) + rise - dipAt(x, z) + (BODY.on ? heave(x, z) : 0);
 }
@@ -666,7 +674,9 @@ class Sim {
     }
     if (player && o.z < -258) { /* in the mouth he stays on the tongue and the floor beside it: clear of the cheeks' inward bulge, never over the teeth or up behind the last molars into the gums (Gene) */
       const dx = o.x, dz = o.z + 304, R = hyp(dx, dz), a = Math.abs(Math.atan2(dx, dz)), k = smooth(1.15, 1.3, a), lim2 = mix(99, 21.7, k); /* the teeth make a wall all round, however high the tongue throws him */
-      if (R > lim2 && R > 1e-3) { o.x = dx / R * lim2; o.z = -304 + dz / R * lim2; } }
+      if (R > lim2 && R > 1e-3) { o.x = dx / R * lim2; o.z = -304 + dz / R * lim2; } 
+      /* the space under the free front of the tongue is closed to him (Gene): below its top he is held out at its edge */
+      if (freeT(o.z) > .05 && tongueK(o.x, o.z) > .04 && o.y < tongueTop(o.x, o.z) - .15) for (let n = 0; n < 8 && tongueK(o.x, o.z) > .04; n++) { const e = .15, gx = tongueK(o.x + e, o.z) - tongueK(o.x - e, o.z), gz = tongueK(o.x, o.z + e) - tongueK(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * .25; o.z -= gz / g * .25; } }
     if (o.boss && onSpine(o.x, o.z).d < 1.5) return; const lim = -.6 - r - (player ? 1.3 * smooth(-258, -268, o.z) : 0), s = sdf(o.x, o.z);
     if (s > lim) { const e = .3, gx = sdf(o.x + e, o.z) - sdf(o.x - e, o.z), gz = sdf(o.x, o.z + e) - sdf(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * (s - lim); o.z -= gz / g * (s - lim); return true; }
   }
@@ -1001,6 +1011,6 @@ class Bot {
 }
 /* how far each sweeping cilium reaches in a given direction: it stops just short of the wall instead of passing into it (Gene) */
 const spinReach = (q, th) => { if (!q.R) { q.R = new Float32Array(256); const y0 = flat(q.x, q.z); for (let i = 0; i < 256; i++) { const a = i / 256 * TAU, sx = Math.sin(a), cz = Math.cos(a); let r = q.len; for (let d = 1; d <= q.len + .6; d += .1) if (flat(q.x + sx * d, q.z + cz * d) - y0 > .8 || sdf(q.x + sx * d, q.z + cz * d) > -2.4) { r = Math.min(q.len, d - .7); break; } q.R[i] = Math.max(2, r); } } const f = ((th / TAU) % 1 + 1) % 1 * 256, i = f | 0, t = f - i; return q.R[i] * (1 - t) + q.R[(i + 1) & 255] * t; };
-const api = { tipZ, tongueK, spinReach, BODY, heave, roof, flat, drift, airway, warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, LOCKS, EXIT, MINI, CAVE, onSpine, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
+const api = { tipZ, tongueK, tongueH, freeT, floorAt, spinReach, BODY, heave, roof, flat, drift, airway, warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, LOCKS, EXIT, MINI, CAVE, onSpine, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(typeof self !== 'undefined' ? self : this);
