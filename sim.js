@@ -677,6 +677,8 @@ class Sim {
       if (R > lim2 && R > 1e-3) { o.x = dx / R * lim2; o.z = -304 + dz / R * lim2; } 
       /* the space under the free front of the tongue is closed to him (Gene): below its top he is held out at its edge */
       if (freeT(o.z) > .05 && tongueK(o.x, o.z) > .04 && o.y < tongueTop(o.x, o.z) - .15) for (let n = 0; n < 8 && tongueK(o.x, o.z) > .04; n++) { const e = .15, gx = tongueK(o.x + e, o.z) - tongueK(o.x - e, o.z), gz = tongueK(o.x, o.z + e) - tongueK(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * .25; o.z -= gz / g * .25; } }
+    if (!player && o.z < -296 && freeT(o.z) > .05) { /* microbes keep off the free tongue's edge too: down in the groove beside it, where he can follow, or up on top, never tucked under the lip */
+      for (let n = 0, k = tongueK(o.x, o.z); n < 8 && k > .04 && k < .5; n++, k = tongueK(o.x, o.z)) { const e = .15, gx = tongueK(o.x + e, o.z) - tongueK(o.x - e, o.z), gz = tongueK(o.x, o.z + e) - tongueK(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * .25; o.z -= gz / g * .25; } }
     if (o.boss && onSpine(o.x, o.z).d < 1.5) return; const lim = -.6 - r - (player ? 1.3 * smooth(-258, -268, o.z) : 0), s = sdf(o.x, o.z);
     if (s > lim) { const e = .3, gx = sdf(o.x + e, o.z) - sdf(o.x - e, o.z), gz = sdf(o.x, o.z + e) - sdf(o.x, o.z - e), g = hyp(gx, gz) || 1; o.x -= gx / g * (s - lim); o.z -= gz / g * (s - lim); return true; }
   }
