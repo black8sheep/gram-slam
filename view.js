@@ -1198,11 +1198,11 @@ function credits() {
 }
 /* types a line out a letter at a time behind a blinking cursor, as a chat reply streams in, with a soft key click now and then. Returns when it ends */
 function typeIn(n, t0, step) { const txt = n.dataset.full; n.textContent = ''; crT.push(setTimeout(() => { document.querySelectorAll('#finC .tcur').forEach(q => q.remove()); n.textContent = ''; const c = document.createElement('i'); c.className = 'tcur'; n.append(c); }, t0 * 1000));
-  for (let k = 1; k <= txt.length; k++) crT.push(setTimeout(() => { if (el2().className.includes('all')) return; const c = n.querySelector('.tcur'); n.textContent = txt.slice(0, k); if (c) n.append(c); if (txt[k - 1] !== ' ') key(); }, (t0 + k * step) * 1000));
+  for (let k = 1; k <= txt.length; k++) crT.push(setTimeout(() => { if (el2().className.includes('all')) return; const c = n.querySelector('.tcur'); n.textContent = txt.slice(0, k); if (c) n.append(c); if (txt[k - 1] !== ' ') keyClick(); }, (t0 + k * step) * 1000));
   return t0 + txt.length * step; }
 const el2 = () => $('finC');
 /* a light key click per letter: a tiny high tick, very short and quiet, never quite the same twice, and never closer together than 50 ms so fast typing stays a patter, not a rattle (Gene: light clicks) */
-let keyT = 0; function key() { if (!ac || !opt.sound || ac.currentTime - keyT < .05) return; keyT = ac.currentTime; const r = Math.random(); tone(2000 + r * 500, .014, .006, 'sine', 1700); hiss(.006, .0035, 3200 + r * 600, 2, 2800); }
+let keyT = 0; function keyClick() { /* its own name: a second function called key() replaced the camera's keyframe key() and left the opening shots with no camera, a pink screen (Gene) */ if (!ac || !opt.sound || ac.currentTime - keyT < .05) return; keyT = ac.currentTime; const r = Math.random(); tone(2000 + r * 500, .014, .006, 'sine', 1700); hiss(.006, .0035, 3200 + r * 600, 2, 2800); }
 function crCup() { let c = $('crCup'); if (c) return c; c = document.createElement('div'); c.id = 'crCup';
   c.innerHTML = '<div class="cupMe"><canvas aria-hidden="true"></canvas></div><h3>Spare a coffee?</h3><p>No microbe was paid for its work. Neither was I. A coffee would fix one of those.</p><div class="cupRow"><button class="cupTip"><span aria-hidden="true">&#9749;</span> Tip a coffee</button><button class="cupNo">No thanks</button></div>';
   $('finC').append(c);
