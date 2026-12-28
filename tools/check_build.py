@@ -8,7 +8,7 @@ NEED = {
     'page head (share card, icons, local fonts)': [('index.html', '<meta property="og:title" content="Gram Slam">'), ('index.html', 'manifest.webmanifest'), ('index.html', 'fonts/pixelify-sans-600.woff2')],
     'local three.js': [('index.html', '<script src="three.min.js"></script>'), ('three.min.js', 'THREE')],
     'mini boss scenes and doors': [('index.html', '<script src="minicut.js"></script>'), ('view.js', '/* minicut */'), ('minicut.js', 'MC.demo')],
-    'RIPE key strip (key icon + letters, small, under Immunity, in play only, after the first key)': [('minicut.js', 'const RIPEG'), ('minicut.js', '#mcKeys .ico'), ('minicut.js', "show = got.length > 0 && k.mode === 'play'"), ('minicut.js', 'vit.after(el)')],
+    'RIPE key strip (key icon + letters, small, under Immunity, in play only, after the first key)': [('minicut.js', 'const RIPEG'), ('minicut.js', '#mcKeys .ico'), ('minicut.js', "show = got.length > 0 && k.mode === 'play'"), ('minicut.js', 'vit.appendChild(el)')],
     'four alveoli arenas, jumping microbes': [('sim.js', 'OLD_SAC'), ('sim.js', 'perchOf()'), ('sim.js', 'onTop(e)')],
     'Gram stain start page': [('view.js', 'slideCover')],
     'living body (heave, cilia)': [('sim.js', 'heave('), ('sim.js', 'spinReach'), ('art.js', 'spinReach')],
