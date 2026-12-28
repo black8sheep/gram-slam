@@ -507,7 +507,7 @@ const MORE = {
   suit: ['Raises your maximum Immunity by 30.', AUTO, 'The longer the run, the more it pays back.'],
   dash: ['Your dash is ready again in 1 s instead of 2.2 s.', 'Tap the left side to jump, then tap again in the air to dash.', 'Mucus pools, sweeping cilia, and dodging charges.'],
   pouch: ['Vial refills cost 25% less Ag. IV bags keep their price.', AUTO, 'Anyone who leans on the Step-up or Reserve vial.'],
-  calm: ['Slow time recharges 40% faster.', AUTO, 'Bosses and swarms.', 'Epinephrine treats anaphylaxis.']
+  calm: ['Slow time recharges 40% faster.', AUTO, 'Bosses and swarms.']
 };
 let shopAt = null; function itemUI(id) {
   shopAt = id; $('shTabs').hidden = true; const s = SHOP.find(q => q.id === id), m = MORE[id], no = sim.canBuy(s), use = no === 'Fit' || no === 'Fitted' || (no === 'Owned' && s.gun), off = no && !use, need = s.cost - sim.atp, g = s.gun ? GUNS[s.gun] : null, bar = (n, v) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(clamp(v, .06, 1) * 100)}%"></b></i></div>`, row = (h, t) => t ? `<div class="how"><h4>${h}</h4><p>${t}</p></div>` : '';
