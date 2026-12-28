@@ -685,7 +685,7 @@ class Sim {
     /* like the lobe guardians: his place is saved the moment he walks in, and the guardian rises a moment later. A down in the fight comes back here, with the guardian whole */ this.home = { x: p.x, z: p.z }; this.snap(); this.marrow = .5; this.marrowAt = this.t + 2.6; this.emit('saved', { boss: 1 }); }
   marrowRise() { this.marrow = 1;
     const g = this.spawn('mssa', MARROW.x, MARROW.z, { guard: 1 }); g.hp = g.max = Math.round(KINDS.mssa.hp * 14 * (L0(this) > 1 ? .78 : L0(this) < 1 ? 1.25 : 1)); g.shoot = true; g.r = KINDS.mssa.r * 2;
-    for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + .5; this.spawn('staph', MARROW.x + Math.sin(a) * 7, MARROW.z + Math.cos(a) * 7); } this.emit('marrow', { x: MARROW.x, z: MARROW.z }); }
+    { const p = this.p, away = Math.atan2(MARROW.x - p.x, MARROW.z - p.z); for (let k = 0; k < 3; k++) { const a = away + (k - 1) * .9; this.spawn('staph', MARROW.x + Math.sin(a) * 7, MARROW.z + Math.cos(a) * 7); } } /* its helpers come from the far side, never on top of him */ this.emit('marrow', { x: MARROW.x, z: MARROW.z }); }
   collide(o, r, player) {
     for (const q of this.plugs) if (!q.open) { const dx = o.x - q.x, dz = o.z - q.z, d = hyp(dx, dz), m = q.r + r; if (d < m && d > 1e-4) { o.x += dx / d * (m - d); o.z += dz / d * (m - d); } }
     for (const q of SOLIDS) { if (!player && o.perch === q) continue;
