@@ -18,6 +18,9 @@ NEED = {
     'quick boots and Adrenaline': [('sim.js', 'nodash'), ('sim.js', "id: 'calm'")],
     'engagement count for daily players': [('view.js', 'engaged(dt)')],
     'tip screen': [('index.html', 'buymeacoffee.com/sleepblacksheep')],
+    'antigen pay boost (PAY 1.75)': [('sim.js', 'PAY = 1.75'), ('sim.js', 'n * PAY *')],
+    'stats typed in live, black after credits': [('view.js', 'function typeIn('), ('view.js', "classList.add('post')"), ('index.html', 'body.post::before')],
+    'helmet off: monitor fades, fond tune': [('view.js', 'function fond()'), ('view.js', 'at(Q.pop + .45, fond)')],
 }
 miss = []
 for feat, checks in NEED.items():

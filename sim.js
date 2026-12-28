@@ -56,7 +56,7 @@ const KINDS = {
 /* effect of each loaded vial on this microbe, right now */
 for (const k in KINDS) Object.defineProperty(KINDS[k], 'mult', { get: () => DRUGS.map(d => RX[k][d.id] || 0) });
 const LOOK = { esbl: 'kleb', anaer: 'viridans' }, like = k => LOOK[k] || k, TWITCH = { viridans: 1, hflu: 1 }, SWIM = { legio: 1, myco: 1, hflu: 1, pseudo: 1, pseudoB: 1 }; /* microbes that move alike */
-const SHIELD = [0, 30, 60, 100];
+const SHIELD = [0, 30, 60, 100], PAY = 1.75;
 /* thrown by hand: the immune system's own explosives. They need no antibiotic match, so they never earn the right-drug bonus */
 const BOMBS = [
   { id: 'burst', name: 'Respiratory burst', short: 'Burst', note: 'Peroxide and superoxide. Small blast', dmg: 60, r: 6.5, self: 22, cost: 100 },
@@ -364,7 +364,8 @@ class Sim {
   addStyle(n) { this.style = clamp(this.style + n, 0, 100); }
   pay(v, x, y, z) { this.atp += v; this.stats.earned += v; this.emit('atp', { n: v, x, y, z }); }
   /* every kill pays its antigen straight away, more with a higher style rank */
-  reward(n, x, y, z) { if (n) this.pay(Math.round(n * (1 + this.rank() * .15) * this.lv().pay), x, y, z); }
+  /* PAY: every kill, colony and cleared area pays this many times its listed antigen, so a run has enough left after vials to buy real equipment (Gene: ammo was eating it all) */
+  reward(n, x, y, z) { if (n) this.pay(Math.round(n * PAY * (1 + this.rank() * .15) * this.lv().pay), x, y, z); }
   lv() { return LEVELS[this.o.level] || LEVELS[1]; }
   /* how far along the run is, 0 to 1: early microbes attack less often and in smaller groups */
   heat() { let n = 0; for (const c of this.col) if (!c.left) n++; return clamp(n / 10, 0, 1); }
