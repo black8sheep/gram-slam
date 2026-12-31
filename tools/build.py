@@ -1,5 +1,5 @@
 """Copies the game into this folder and gives the page its public head.
-   python3 tools/build.py GAME_FOLDER [https://domain]   (the domain is added once it is bought)"""
+   python3 tools/build.py GAME_FOLDER [https://domain]"""
 import re, shutil, sys, pathlib
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).resolve().parent.parent
 site = sys.argv[2].rstrip('/') if len(sys.argv) > 2 else ''

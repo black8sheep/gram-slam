@@ -12,7 +12,7 @@ const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); /* also 
 const BODY = { on: 0, vol: 0, flow: 0, mus: 0, musA: 1, cg: 0, gust: 0, tR: 0, tH: 0, tZ: -322, tD: 0, tF: 0, sw: 0, swZ: -280, hb: 0, tr: 0, hum: 0, pal: 0, t: 0 };
 
 /* Ammo is the drug. Three vials, each loaded with one of three drugs; DRUGS[i] is whatever is in vial i now */
-const Med = typeof module !== 'undefined' && module.exports ? require('./med.js') : root.Med, { VIALS, DRUG, RX, AS, PATIENTS, firstFor } = Med;
+const Med = typeof module !== 'undefined' && module.exports ? require('./med.js') : root.Med, { VIALS, DRUG, RX, PATIENTS, firstFor } = Med;
 const DRUGS = VIALS.map(v => ({ ...v })), LOAD = [0, 0, 0, 0], setLoad = (i, k) => { LOAD[i] = k; Object.assign(DRUGS[i], v0(i), VIALS[i].opts[k]); }, v0 = i => { const { opts, id, ...o } = VIALS[i]; return { slow: 0, ...o }; };
 for (let i = 0; i < 4; i++) setLoad(i, 0);
 /* The kit: each one suits a situation. use = doses per shot, crit = multiplier on the glowing target. */
@@ -117,7 +117,7 @@ const OB = { pools: [], ridges: [], spins: [], rafts: [] };
   for (const [i, d, v] of [[11, 36, .95], [0, 50, 1.15], [1, 112, 1.25], [2, 122, 1.25]]) { const q = at(i, d); OB.spins.push({ ...q, len: q.w * .96, v, a: 0 }); } }
 const dipAt = (x, z) => { for (const q of OB.pools) { const dx = x - q.x, dz = z - q.z, d = Math.abs(dx * q.ux + dz * q.uz); if (d < q.half + 1.2 && Math.abs(dx * q.uz - dz * q.ux) < q.w + 5) return 1.9 * (1 - smooth(q.half - 1, q.half + 1.2, d)); } return 0; };
 const busy = (x, z, m = 0) => OB.pools.some(q => Math.abs((x - q.x) * q.ux + (z - q.z) * q.uz) < q.half + 2 + m && hyp(x - q.x, z - q.z) < q.half + q.w + 4) || OB.ridges.some(q => Math.abs((x - q.x) * q.ux + (z - q.z) * q.uz) < 2.6 + m && hyp(x - q.x, z - q.z) < q.w + 3) || OB.spins.some(q => hyp(x - q.x, z - q.z) < q.len + 1.5 + m);
-const NEED = 3, GATE_Z = N.int.z + 21, FAR = N.int.z - 34; /* sacs to clear before the abscess opens, and where its seal sits */
+const GATE_Z = N.int.z + 21, FAR = N.int.z - 34; /* where the abscess seal sits */
 /* each alveolar sac is a bunch of alveoli: one middle chamber with round lobes */
 const LOBES = [];
 for (const [i, n] of [[7, 5], [8, 5], [9, 5], [10, 5], [11, 0]]) {
@@ -319,7 +319,7 @@ const LEVELS = [{ name: 'Mild', crowd: .7, pace: 1.35, extra: 0, pay: 1 }, { nam
 const QUOTA = { mouth: 5, pharynx: 4, larynx: 4, trachea: 7, bronchus: 5, bronchiole: 4, sac: 5, abscess: 0 }, DEPTH = { mouth: 0, pharynx: 1, larynx: 2, trachea: 3, bronchus: 4, bronchiole: 5, sac: 6, abscess: 7 };
 const deep = i => DEPTH[REG[i].kind];
 /* where one stage gives way to the next, for drawing the mucus plug that seals it */
-const SEALS = []; for (const s of SEGS) { if (s.reg === 12) continue; const L = hyp(s.b.x - s.a.x, s.b.z - s.a.z), ux = (s.b.x - s.a.x) / L, uz = (s.b.z - s.a.z) / L, z0 = zone(s.a.x, s.a.z); const at = d => [s.a.x + ux * d, s.a.z + uz * d], span = d => { const [x, z] = at(d); let l = 0, r = 0; while (l < 34 && sdf(x - uz * l, z + ux * l) < 0) l += .5; while (r < 34 && sdf(x + uz * r, z - ux * r) < 0) r += .5; return [l, r]; };
+const SEALS = []; for (const s of SEGS) { if (s.reg === 12) continue; const L = hyp(s.b.x - s.a.x, s.b.z - s.a.z), ux = (s.b.x - s.a.x) / L, uz = (s.b.z - s.a.z) / L; const at = d => [s.a.x + ux * d, s.a.z + uz * d], span = d => { const [x, z] = at(d); let l = 0, r = 0; while (l < 34 && sdf(x - uz * l, z + ux * l) < 0) l += .5; while (r < 34 && sdf(x + uz * r, z - ux * r) < 0) r += .5; return [l, r]; };
   let from = null; for (let d = -2; d <= L + 6; d += .25) { const [x, z] = at(d); if (sdf(x, z) > -1) continue; const i = zone(x, z); if (from != null && deep(i) > deep(from) && i !== 12) { let best = d, bw = 1e9; for (let e = d; e < d + 7; e += .5) { const [l, r] = span(e); if (l + r < bw - .8) { bw = l + r; best = e; } } const [l, r] = span(best), k = (l - r) / 2, [X, Z] = at(best); if (!SEALS.some(q => q.a === from)) SEALS.push({ a: from, b: i, x: X - uz * k, z: Z + ux * k, yaw: Math.atan2(ux, uz), w: l + r, gap: best - d }); from = i; } else if (from == null || deep(i) !== deep(from)) from = i; } }
 
 /* the lower bronchioles stay shut until both upper lobes are won */
@@ -358,7 +358,7 @@ class Sim {
   /* how much of the lung is clean. The colonies hold a fixed number of microbes, so this cannot be farmed */
   tally() { const by = {}; let n = 0, all = 0; for (const c of this.col) { const k = REG[c.a].kind, b = by[k] = by[k] || [0, 0]; b[0] += c.max - c.left; b[1] += c.max; n += c.max - c.left; all += c.max; } /* TB is a tenth of the run, so nothing reads 100% before it is beaten */ const tb = this.over === 'win' ? 1 : this.boss ? Math.min(.99, Math.max(0, 1 - this.boss.hp / this.boss.max)) : 0;
     return { n, all, by, tb, pct: .9 * n / all + .1 * tb }; }
-  toHome() { const p = this.p, h = this.home, n = route(h, N.top); let x = h.x, z = h.z; if (h.shop) { const e = edgeAt(x, z).s, t = segT(x, z, e.a, e.b); x = mix(e.a.x, e.b.x, t); z = mix(e.a.z, e.b.z, t); if (h.z > FAR) { x = h.x; z = h.z + 7; } } Object.assign(p, { x, z, y: height(x, z), vx: 0, vy: 0, vz: 0, dash: 0, inv: 2 }); const g = this.goal(); if (g) p.yaw = Math.atan2(p.x - g.x, p.z - g.z); p.pitch = 0; }
+  toHome() { const p = this.p, h = this.home; let x = h.x, z = h.z; if (h.shop) { const e = edgeAt(x, z).s, t = segT(x, z, e.a, e.b); x = mix(e.a.x, e.b.x, t); z = mix(e.a.z, e.b.z, t); if (h.z > FAR) { x = h.x; z = h.z + 7; } } Object.assign(p, { x, z, y: height(x, z), vx: 0, vy: 0, vz: 0, dash: 0, inv: 2 }); const g = this.goal(); if (g) p.yaw = Math.atan2(p.x - g.x, p.z - g.z); p.pitch = 0; }
   emit(k, d) { this.ev.push({ k, ...d }); }
   cleared(i) { let n = 0; for (const c of this.col) if (c.a === i) { if (c.left) return false; n++; } return n > 0; }
   nClear() { let n = 0; for (let i = 7; i < 11; i++) if (this.cleared(i)) n++; return n; }
@@ -1015,6 +1015,6 @@ class Bot {
 }
 /* how far each sweeping cilium reaches in a given direction: it stops just short of the wall instead of passing into it (Gene) */
 const spinReach = (q, th) => { if (!q.R) { q.R = new Float32Array(256); const y0 = flat(q.x, q.z); for (let i = 0; i < 256; i++) { const a = i / 256 * TAU, sx = Math.sin(a), cz = Math.cos(a); let r = q.len; for (let d = 1; d <= q.len + .6; d += .1) if (flat(q.x + sx * d, q.z + cz * d) - y0 > .8 || sdf(q.x + sx * d, q.z + cz * d) > -2.4) { r = Math.min(q.len, d - .7); break; } q.R[i] = Math.max(2, r); } } const f = ((th / TAU) % 1 + 1) % 1 * 256, i = f | 0, t = f - i; return q.R[i] * (1 - t) + q.R[(i + 1) & 255] * t; };
-const api = { tipZ, tongueK, tongueH, freeT, floorAt, spinReach, BODY, heave, roof, flat, drift, airway, warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, LOCKS, EXIT, MINI, CAVE, onSpine, TEETH, MUCUS, UV, FOLD_Z, NEED, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
+const api = { tipZ, tongueK, tongueH, freeT, floorAt, spinReach, BODY, heave, roof, flat, drift, airway, warp, OB, dipAt, brim, busy, ground, BOMBS, castOf, SEALS, QUOTA, Sim, Bot, Med, LOAD, setLoad, DRUGS, GUNS, NOZZLES, KINDS, SHOP, REG, SEGS, LOBES, N, COLS, LEVELS, SHOPS, SOLIDS, VENTS, LOCKS, EXIT, MINI, CAVE, onSpine, TEETH, MUCUS, UV, FOLD_Z, GATE_Z, EYE, sdf, base, height, ceil, zone, route, rng, clamp };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Game = api;
 })(typeof self !== 'undefined' ? self : this);
